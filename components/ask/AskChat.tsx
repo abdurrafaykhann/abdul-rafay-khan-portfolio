@@ -6,7 +6,7 @@ import { useAsk } from "./useAsk";
 export const STARTERS = [
   "What has Rafay built?",
   "What are his strongest skills?",
-  "Tell me about the Sentinel project",
+  "Tell me about the SafeGuard project",
   "What did he study?",
 ];
 
