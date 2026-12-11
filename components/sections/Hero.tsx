@@ -4,7 +4,6 @@ import {
 } from "@/components/hero/HeroPortrait";
 import { HeroTrack } from "@/components/hero/HeroTrack";
 import { FadeIn } from "@/components/motion/FadeIn";
-import { Magnet } from "@/components/motion/Magnet";
 import { Navbar, type NavLink } from "@/components/sections/Navbar";
 import { ContactButton } from "@/components/ui/ContactButton";
 import { site } from "@/lib/site";
@@ -30,7 +29,7 @@ export function Hero({ links, tagline, portrait }: HeroProps) {
           <Navbar links={links} />
         </FadeIn>
 
-        <div className="overflow-hidden">
+        <div className="relative z-[15] overflow-hidden">
           <FadeIn css delay={0.15} y={40}>
             <h1 className="hero-heading hero-heading-size mt-6 w-full text-center leading-none font-black tracking-tight whitespace-nowrap uppercase sm:mt-4 md:-mt-5">
               Hi, i&rsquo;m {site.shortName}
@@ -75,12 +74,10 @@ export function Hero({ links, tagline, portrait }: HeroProps) {
             className="pointer-events-none absolute top-1/2 left-1/2 z-10 w-[280px] -translate-x-1/2 -translate-y-1/2 sm:top-auto sm:bottom-0 sm:w-[360px] sm:translate-y-0 md:w-[440px] lg:w-[520px]"
           >
             <FadeIn css delay={0.6} y={30}>
-              <Magnet padding={150} strength={3}>
-                <HeroPortrait
-                  assets={portrait}
-                  alt={`Portrait of ${site.name}`}
-                />
-              </Magnet>
+              <HeroPortrait
+                assets={portrait}
+                alt={`Portrait of ${site.name}`}
+              />
             </FadeIn>
           </div>
         )}

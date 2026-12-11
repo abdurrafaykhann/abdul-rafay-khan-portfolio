@@ -192,7 +192,6 @@ export function createPortrait(o: {
   let clock = 0;
   let speed = 1;
   let arrive = 0; // environment fade-in when there is no intro
-  const smooth = { x: 0, y: 0 };
 
   return {
     object: group,
@@ -219,8 +218,9 @@ export function createPortrait(o: {
       t: number,
       dt: number,
       scale: number,
-      /** pointer relative to the portrait box (-1..1), and scatter strength */
-      pointer: { nx: number; ny: number; scatter: number },
+      /** unused: the portrait ignores the pointer */
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      _pointer: { nx: number; ny: number; scatter: number },
     ) {
       const pu = particleMat.uniforms;
       const ph = photoMat.uniforms;
@@ -245,16 +245,11 @@ export function createPortrait(o: {
         }
       }
 
-      // mouse on desktop, a slow sway on touch screens
-      const tx = o.touch ? Math.sin(t * 0.6) * 0.55 : pointer.nx;
-      const ty = o.touch ? Math.sin(t * 0.37) * 0.3 : pointer.ny;
-      const ease = 1 - Math.exp(-dt * 5);
-      smooth.x += (tx - smooth.x) * ease;
-      smooth.y += (ty - smooth.y) * ease;
-      ph.uPointer.value.set(smooth.x, -smooth.y);
-
-      pu.uScatter.value = phase === "settled" ? pointer.scatter : 0;
-      pu.uMouse.value.set(pointer.nx / 2, -pointer.ny / 2);
+      // The portrait stays fixed: no parallax with the cursor or a touch sway,
+      // and no particle scatter from the mouse.
+      ph.uPointer.value.set(0, 0);
+      pu.uScatter.value = 0;
+      pu.uMouse.value.set(99, 99);
     },
     dispose() {
       planeGeo.dispose();
