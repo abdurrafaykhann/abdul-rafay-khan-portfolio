@@ -18,24 +18,24 @@ on conflict (slug) do nothing;
 -- Descriptions and stacks are drafted from Rafay's CV (editable in the admin).
 insert into public.categories (slug, name, number, description, stack, color, sort)
 values
-  ('ai-automations', 'AI Automations', '01',
+  ('ai-automations', 'AI Automations', '06',
    'n8n workflows that connect your apps, automate repetitive work and bring AI into day-to-day operations.',
-   array['n8n', 'AI integrations', 'REST APIs'], '#B600A8', 1),
-  ('agentic-ai', 'Agentic AI', '02',
+   array['n8n', 'AI integrations', 'REST APIs'], '#B600A8', 6),
+  ('agentic-ai', 'Agentic AI', '04',
    'AI agents built with LangChain that answer questions, use tools and carry out multi-step tasks.',
-   array['LangChain', 'Python', 'Node.js'], '#7621B0', 2),
+   array['LangChain', 'Python', 'Node.js'], '#7621B0', 4),
   ('websites-client-work', 'Websites & Client Work', '03',
    'Websites and full-stack applications, from interface and API to database, built around what the business actually needs.',
    array['React', 'Node.js', 'Django', 'SQL'], '#BE4C00', 3),
-  ('computer-vision', 'Computer Vision', '04',
+  ('computer-vision', 'Computer Vision', '02',
    'Vision pipelines that are trained, integrated and evaluated against held-out data.',
-   array['Python'], '#2F80ED', 4),
-  ('ml-data-science', 'Machine Learning & Data Science', '05',
+   array['Python'], '#2F80ED', 2),
+  ('ml-data-science', 'Machine Learning & Data Science', '01',
    'Model training, data preprocessing and evaluation, reported with honest held-out metrics.',
-   array['Python', 'SQL', 'Business analytics'], '#27AE60', 5),
-  ('3d-webgl', '3D & WebGL', '06',
+   array['Python', 'SQL', 'Business analytics'], '#27AE60', 1),
+  ('3d-webgl', '3D & WebGL', '05',
    'Interactive 3D web experiences and animations with Three.js and WebGL.',
-   array['Three.js', 'WebGL', 'React'], '#D7E2EA', 6)
+   array['Three.js', 'WebGL', 'React'], '#D7E2EA', 5)
 on conflict (slug) do nothing;
 
 insert into public.site_content (key, value)

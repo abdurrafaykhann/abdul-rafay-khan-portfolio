@@ -39,12 +39,12 @@ describe("seed", () => {
       `select name from public.categories order by sort`,
     );
     expect(categories.rows.map((r) => r.name)).toEqual([
-      "AI Automations",
-      "Agentic AI",
-      "Websites & Client Work",
-      "Computer Vision",
       "Machine Learning & Data Science",
+      "Computer Vision",
+      "Websites & Client Work",
+      "Agentic AI",
       "3D & WebGL",
+      "AI Automations",
     ]);
   });
 

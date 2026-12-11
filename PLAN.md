@@ -96,7 +96,7 @@ erDiagram
 | `categories`    | id, slug (unique), name, number (display, e.g. "01"), description, stack text[], color, show_in_what_i_do bool, sort             |
 | `project_types` | id, slug, name, has_product_fields bool, requires_client_approval bool, has_client_fields bool, has_automation_fields bool, sort |
 
-Defaults — categories: AI Automations, Agentic AI, Websites & Client Work, Computer Vision, Machine Learning & Data Science, 3D & WebGL (all shown in What I do). Types: Client (client fields + approval required), Personal, Final-year project, SaaS product (product fields), GaaS product (product fields). The flags decide which field groups the admin form shows; any group can still be opened manually ("optional for others"). Deleting a category/type that's in use asks you to reassign first.
+Defaults — categories: Machine Learning & Data Science, Computer Vision, Websites & Client Work, Agentic AI, 3D & WebGL, AI Automations (all shown in What I do). Types: Client (client fields + approval required), Personal, Final-year project, SaaS product (product fields), GaaS product (product fields). The flags decide which field groups the admin form shows; any group can still be opened manually ("optional for others"). Deleting a category/type that's in use asks you to reassign first.
 
 **Projects**
 
