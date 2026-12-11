@@ -55,7 +55,7 @@ test.describe("hero", () => {
     ).toBeVisible();
     await expect(
       page.getByText(
-        "an AI engineer building automations, AI products and websites that work",
+        "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer",
       ),
     ).toBeVisible();
     await expect(

@@ -124,7 +124,7 @@ Defaults — categories: AI Automations, Agentic AI, Websites & Client Work, Com
 
 | Table           | Columns                                                                                                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `site_content`  | key pk, value jsonb — hero_tagline (default "an AI engineer building automations, AI products and websites that work"), about_text, skills, socials, resume_url, resume_text   |
+| `site_content`  | key pk, value jsonb — hero_tagline (default "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer"), about_text, skills, socials, resume_url, resume_text   |
 | `education`     | id, qualification, institution, start, end, grade, description, photo_url (+alt), certificate_url (+alt), sort. No work-history table: employers are never listed on the site. |
 | `kb_chunks`     | id, source_type, source_id, source_url, content, hash, embedding vector(768), HNSW index; RPC `match_chunks(query, k, threshold)`                                              |
 | `chat_logs`     | id, question (PII-scrubbed), answered bool, source_slugs text[], created_at                                                                                                    |

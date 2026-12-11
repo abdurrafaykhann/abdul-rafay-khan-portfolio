@@ -41,7 +41,7 @@ on conflict (slug) do nothing;
 insert into public.site_content (key, value)
 values
   ('hero_tagline',
-   to_jsonb('an AI engineer building automations, AI products and websites that work'::text)),
+   to_jsonb('AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer'::text)),
   -- No employer names, on purpose.
   ('about_text',
    to_jsonb('I''m a Computer Science graduate (CGPA 3.9) and a full-stack developer and AI engineer. I build AI agents, n8n automations, full-stack web apps and interactive 3D websites. I''ve built business management software and worked on a banking risk-management system, and today I build for clients as a freelancer. My approach is business-first: understand the problem, choose the right technology, and ship something that is easy to maintain.'::text)),

@@ -14,7 +14,7 @@ describe("site identity", () => {
   it("uses the agreed page title and default tagline", () => {
     expect(site.title).toBe("Abdul Rafay Khan — AI Engineer");
     expect(site.defaultTagline).toBe(
-      "an AI engineer building automations, AI products and websites that work",
+      "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer",
     );
   });
 });

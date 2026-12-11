@@ -5,7 +5,7 @@ export const site = {
   title: "Abdul Rafay Khan — AI Engineer",
   /** Hero tagline until the admin (M6) overrides it. */
   defaultTagline:
-    "an AI engineer building automations, AI products and websites that work",
+    "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer",
   description:
     "AI Engineer and Full Stack Developer building automations, AI products and websites that work.",
 } as const;
