@@ -31,13 +31,7 @@ export function useHeroScroll(enabled: boolean, rig: RefObject<HeroRig>) {
         },
       });
       tl.fromTo(state, { p: 0 }, { p: 1, duration: 1 }, 0)
-        .to("[data-hero-scrollhint]", { opacity: 0, duration: 0.06 }, 0.01)
-        .fromTo(
-          "[data-hero-final]",
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.14 },
-          0.84,
-        );
+        .to("[data-hero-scrollhint]", { opacity: 0, duration: 0.06 }, 0.01);
     }, track);
 
     return () => {

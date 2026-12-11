@@ -72,16 +72,12 @@ test.describe("cinematic scroll sequence", () => {
       const t = document.querySelector<HTMLElement>("[data-hero-track]")!;
       return { mode: t.dataset.heroTrack, height: t.offsetHeight };
     });
-  const finalOpacity = (page: Page) =>
-    page
-      .locator("[data-hero-final]")
-      .evaluate((el) => Number(getComputedStyle(el).opacity));
   const heroTop = (page: Page) =>
     page
       .locator("#top")
       .evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
-  test("pins the hero, reveals the final line at the end, and reverses", async ({
+  test("pins the hero for the scroll and releases it afterwards", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -90,26 +86,22 @@ test.describe("cinematic scroll sequence", () => {
     const t = await track(page);
     expect(t.mode).toBe("desktop");
     expect(t.height).toBeGreaterThan(900 * 3); // pinned for extra scroll
-    expect(await finalOpacity(page)).toBe(0);
     const travel = t.height - 900;
 
     // halfway: still pinned to the top, final line not yet shown
     await page.evaluate((y) => window.scrollTo(0, y), travel * 0.5);
     await page.waitForTimeout(1200);
     expect(await heroTop(page)).toBe(0);
-    expect(await finalOpacity(page)).toBe(0);
 
-    // the end: final reveal
+    // the end: still pinned
     await page.evaluate((y) => window.scrollTo(0, y), travel);
-    await expect.poll(() => finalOpacity(page), { timeout: 5000 }).toBe(1);
+    await page.waitForTimeout(1200);
     expect(await heroTop(page)).toBe(0);
-    await expect(page.locator("[data-hero-final]")).toHaveText(
-      /AI Engineering × Agentic AI × Full-Stack Development/,
-    );
 
-    // scrolling back up reverses it
+    // scrolling back up returns to the start
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect.poll(() => finalOpacity(page), { timeout: 5000 }).toBe(0);
+    await page.waitForTimeout(1200);
+    expect(await heroTop(page)).toBe(0);
 
     // and past the track the page carries on normally
     await page.evaluate((y) => window.scrollTo(0, y), t.height + 300);
@@ -137,6 +129,5 @@ test.describe("cinematic scroll sequence", () => {
     const t = await track(page);
     expect(t.mode).toBe("static");
     expect(t.height).toBe(900);
-    expect(await finalOpacity(page)).toBe(0);
   });
 });
