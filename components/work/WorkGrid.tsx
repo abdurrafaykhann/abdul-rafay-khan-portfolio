@@ -3,7 +3,8 @@
 import { Flip } from "gsap/Flip";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { StatusBadge } from "@/components/ui/Badges";
+import { HoloCard, type HoloFoil } from "@/components/work/HoloCard";
+import { STATUS_LABELS } from "@/lib/data/select";
 import { gsap } from "@/lib/gsap";
 import { useMotionEnabled } from "@/lib/motion/use-motion";
 import type { ProjectStatus } from "@/lib/data/types";
@@ -22,6 +23,10 @@ export type GridProject = {
   typeLabel: string | null;
   status: ProjectStatus;
   showStatusBadge: boolean;
+  /** the project's stack, printed small on the card */
+  tech: string[];
+  /** the headline result, e.g. "79% violence recall" */
+  highlight: string | null;
   categorySlugs: string[];
   primaryCategory: { name: string; color: string } | null;
   /** where the card links (the case study from M5; the live site until then) */
@@ -33,63 +38,65 @@ export type GridCategory = { slug: string; name: string };
 const useIsoLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+const FOILS: HoloFoil[] = ["prism", "galaxy", "etched"];
+
+/** the cards' frame colours: the site's magenta, purple and orange, muted so the foil stays subtle */
+const FRAMES = ["#7a2f76", "#53367f", "#85502a"];
+
+const clip = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}\u2026`;
+
 /** One grid card (also used by the admin's live preview). */
 export function ProjectGridCard({ project }: { project: GridProject }) {
-  return <Card project={project} />;
+  return <Card project={project} index={0} total={1} />;
 }
 
-function Card({ project }: { project: GridProject }) {
-  const body = (
-    <>
-      {project.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={project.image}
-          alt={`${project.title} preview`}
-          loading="lazy"
-          decoding="async"
-          className="aspect-[4/3] w-full rounded-[28px] object-cover"
-        />
+/** A project as a holographic trading card, with a link to its case study. */
+function Card({
+  project,
+  index,
+  total,
+}: {
+  project: GridProject;
+  index: number;
+  total: number;
+}) {
+  const number = String(index + 1).padStart(2, "0");
+  const type = [project.primaryCategory?.name, project.typeLabel]
+    .filter(Boolean)
+    .join(" \u00b7 ");
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <HoloCard
+        name={clip(project.title, 22)}
+        number={`N\u00ba ${number}`}
+        type={type || "Project"}
+        lead={project.highlight}
+        text={clip(project.shortDesc, project.highlight ? 96 : 130)}
+        flavor={
+          project.tech.length
+            ? clip(project.tech.slice(0, 5).join(" \u00b7 "), 52)
+            : null
+        }
+        footLeft={
+          project.showStatusBadge ? STATUS_LABELS[project.status] : null
+        }
+        footRight={`${number}/${String(total).padStart(2, "0")} \u2726`}
+        accent={FRAMES[index % FRAMES.length]}
+        foil={FOILS[index % FOILS.length]}
+        art={project.image}
+        intensity={0.6}
+      />
+      {project.href && (
+        <Link
+          href={project.href}
+          aria-label={`${project.title}: read the case study`}
+          className="text-mist mb-3 inline-flex items-center gap-2 text-xs font-medium tracking-widest uppercase underline-offset-4 opacity-80 transition-opacity hover:underline hover:opacity-100 focus-visible:underline focus-visible:opacity-100"
+        >
+          Case study <span aria-hidden>&rarr;</span>
+        </Link>
       )}
-      <div className="flex flex-col gap-2 px-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {project.typeLabel && (
-            <span className="text-mist text-xs font-light tracking-widest uppercase opacity-60">
-              {project.typeLabel}
-            </span>
-          )}
-          {project.showStatusBadge && <StatusBadge status={project.status} />}
-        </div>
-        <h3 className="text-mist text-lg font-medium uppercase sm:text-xl">
-          {project.title}
-        </h3>
-        {project.shortDesc && (
-          <p className="text-mist line-clamp-2 text-sm leading-relaxed font-light opacity-70">
-            {project.shortDesc}
-          </p>
-        )}
-        {project.primaryCategory && (
-          <span className="text-mist mt-1 inline-flex items-center gap-2 text-xs tracking-wide uppercase opacity-70">
-            <span
-              aria-hidden
-              className="size-2 rounded-full"
-              style={{ background: project.primaryCategory.color }}
-            />
-            {project.primaryCategory.name}
-          </span>
-        )}
-      </div>
-    </>
-  );
-
-  const frame =
-    "flex h-full flex-col gap-4 rounded-[36px] border border-[#D7E2EA]/25 p-3 pb-5 transition-colors duration-200";
-  return project.href ? (
-    <Link href={project.href} className={`${frame} hover:border-[#D7E2EA]/70`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={frame}>{body}</div>
+    </div>
   );
 }
 
@@ -191,14 +198,14 @@ export function WorkGrid({
         ref={gridRef}
         className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {projects.map((project) => (
+        {projects.map((project, i) => (
           <li
             key={project.id}
             data-project-card={project.id}
             data-flip-id={project.id}
             hidden={!shown.has(project.id)}
           >
-            <Card project={project} />
+            <Card project={project} index={i} total={projects.length} />
           </li>
         ))}
       </ul>

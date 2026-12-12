@@ -1,5 +1,5 @@
 import type { GridProject } from "@/components/work/WorkGrid";
-import { cardImage } from "@/lib/data/select";
+import { cardBadges, cardImage } from "@/lib/data/select";
 import type { Category, Project, ProjectType } from "@/lib/data/types";
 import type { ProjectInput } from "./schema";
 
@@ -93,6 +93,11 @@ export function toGridProject(
     typeLabel: types.find((t) => t.id === p.typeId)?.name ?? null,
     status: p.status,
     showStatusBadge: p.showStatusBadge,
+    tech: p.tech,
+    highlight: (() => {
+      const b = cardBadges(p)[0];
+      return b ? `${b.value} ${b.label}` : null;
+    })(),
     categorySlugs: [],
     primaryCategory: primary
       ? { name: primary.name, color: primary.color }

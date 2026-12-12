@@ -5,6 +5,7 @@ import { AllWork } from "@/components/work/AllWork";
 import type { GridProject } from "@/components/work/WorkGrid";
 import { galaxyLegend, galaxyNodes } from "@/lib/galaxy/nodes";
 import {
+  cardBadges,
   cardImage,
   filterCategories,
   keyProjects,
@@ -12,7 +13,12 @@ import {
   projectCategoryIds,
   projectType,
 } from "@/lib/data/select";
-import type { SiteContent } from "@/lib/data/types";
+import type { Project, SiteContent } from "@/lib/data/types";
+
+const highlightOf = (p: Project): string | null => {
+  const b = cardBadges(p)[0];
+  return b ? `${b.value} ${b.label}` : null;
+};
 
 /**
  * "Work": key projects as the template's sticky stacking cards, then every
@@ -41,6 +47,8 @@ export function Work({
       typeLabel: projectType(p, content.types)?.name ?? null,
       status: p.status,
       showStatusBadge: p.showStatusBadge,
+      tech: p.tech,
+      highlight: highlightOf(p),
       categorySlugs: projectCategoryIds(p)
         .map((id) => slugOf.get(id))
         .filter((s): s is string => !!s),
