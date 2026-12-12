@@ -1,14 +1,25 @@
 "use client";
 
-import { MessageCircle, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useMotionEnabled } from "@/lib/motion/use-motion";
 import { AskChatLazy } from "./AskChatLazy";
+import { RobotArt } from "./RobotArt";
+import { useRobotEyes } from "./useRobotEyes";
+import "./robot.css";
 
-/** Floating "Ask my AI" button that opens the chat in a dialog. */
+/**
+ * The Ask robot: it sits in the bottom-right corner holding an "Ask my AI"
+ * banner, and opens the chat in a dialog. It only floats very gently and its
+ * eyes follow the pointer; it does not move around while you scroll. Plain mode
+ * and reduced motion get a completely still robot.
+ */
 export function AskLauncher() {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const motion = useMotionEnabled();
+
+  useRobotEyes(button, motion);
 
   useEffect(() => {
     if (!open) return;
@@ -30,20 +41,10 @@ export function AskLauncher() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="ask-dialog"
-        className="fixed right-4 bottom-4 z-40 flex cursor-pointer items-center gap-2 rounded-full px-5 py-3 text-sm font-medium tracking-widest text-white uppercase shadow-lg transition-[filter] hover:brightness-110 sm:right-6 sm:bottom-6"
-        style={{
-          background:
-            "linear-gradient(123deg, #18011F 7%, #B600A8 37%, #7621B0 72%, #BE4C00 100%)",
-          outline: "2px solid #FFFFFF",
-          outlineOffset: "-3px",
-        }}
+        className="ask-robot"
       >
-        {open ? (
-          <X className="size-4" aria-hidden />
-        ) : (
-          <MessageCircle className="size-4" aria-hidden />
-        )}
-        <span>{open ? "Close" : "Ask my AI"}</span>
+        <span className="sr-only">{open ? "Close" : "Ask my AI"}</span>
+        <RobotArt />
       </button>
 
       {open && (
@@ -52,7 +53,7 @@ export function AskLauncher() {
           ref={panel}
           role="dialog"
           aria-label="Ask my AI"
-          className="fixed right-4 bottom-20 z-40 max-h-[75svh] w-[min(92vw,34rem)] overflow-y-auto rounded-[28px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C]/95 p-5 shadow-2xl backdrop-blur sm:right-6 sm:bottom-24 sm:p-6"
+          className="fixed right-4 bottom-44 z-40 max-h-[70svh] w-[min(92vw,34rem)] overflow-y-auto rounded-[28px] border-2 border-[#D7E2EA]/40 bg-[#0C0C0C]/95 p-5 shadow-2xl backdrop-blur sm:right-6 sm:bottom-48 sm:p-6"
         >
           <p className="mb-4 text-xs tracking-widest text-[#D7E2EA]/70 uppercase">
             Ask my AI · answers come only from Rafay&rsquo;s own content

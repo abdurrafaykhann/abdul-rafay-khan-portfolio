@@ -1,0 +1,131 @@
+/*
+  The Ask robot. Colours come from the site: deep violet #18011F, purple #7621B0,
+  magenta #B600A8, orange #BE4C00, mist #D7E2EA. It sits in its corner and only
+  floats a little; all motion is switched off in plain mode (html.plain) and
+  with prefers-reduced-motion.
+*/
+.ask-robot {
+  --robot-eye-x: 0px;
+  --robot-eye-y: 0px;
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 40;
+  width: 6.25rem;
+  height: 7.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (min-width: 640px) {
+  .ask-robot {
+    right: 1rem;
+    bottom: 1rem;
+    width: 7.5rem;
+    height: 9.5rem;
+  }
+}
+.ask-robot:focus-visible {
+  outline: 2px solid #d7e2ea;
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+.ask-robot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 14px rgba(182, 0, 168, 0.35));
+  transition: filter 0.2s;
+}
+.ask-robot:hover svg,
+.ask-robot:focus-visible svg {
+  filter: drop-shadow(0 8px 20px rgba(182, 0, 168, 0.7));
+}
+
+/* a very gentle float */
+.ask-robot .robot-body {
+  animation: robot-float 5.5s ease-in-out infinite;
+}
+@keyframes robot-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* the antenna light and the chest light glow softly */
+.ask-robot .robot-orb {
+  animation: robot-pulse 3s ease-in-out infinite;
+}
+.ask-robot .robot-chest {
+  animation: robot-pulse 4s ease-in-out infinite 0.6s;
+}
+@keyframes robot-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* the eyes follow the pointer and blink now and then */
+.ask-robot .robot-pupils {
+  transform: translate(var(--robot-eye-x), var(--robot-eye-y));
+  transition: transform 0.15s ease-out;
+}
+.ask-robot .robot-eye {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: robot-blink 6.5s infinite;
+}
+.ask-robot .robot-eye:nth-child(2) {
+  animation-delay: 0.02s;
+}
+@keyframes robot-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* a small, steady thruster flame */
+.ask-robot .robot-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transform: scaleY(0.6);
+  animation: robot-flicker 0.4s ease-in-out infinite alternate;
+}
+@keyframes robot-flicker {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* plain mode and reduced motion: a still robot */
+html.plain .ask-robot *,
+html:not(.motion) .ask-robot * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-robot * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
