@@ -12,7 +12,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const shots = [
   { name: "poster-desktop", viewport: { width: 1600, height: 900 }, dpr: 1 },
-  { name: "poster-mobile", viewport: { width: 390, height: 844 }, dpr: 2 },
+  { name: "poster-mobile", viewport: { width: 390, height: 760 }, dpr: 3 },
 ];
 
 const browser = await chromium.launch({

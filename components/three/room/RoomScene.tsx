@@ -114,6 +114,29 @@ function shots(aspect: number): { far: Shot; near: Shot } {
   };
 }
 
+/** a tall screen (a phone held upright) gets the stacked arrangement */
+const isPortrait = (aspect: number) => aspect < 0.8;
+
+/**
+ * The phone's end shot: the neon sign, the photo and the computer, one above
+ * the other. Fitted so it clears the navigation at the top and the buttons at
+ * the bottom, and never crops at the sides.
+ */
+function portraitNear(aspect: number): Shot {
+  const FOV = 46;
+  const yMin = 0.78; // the desk
+  const yMax = 3.08; // the top of the sign
+  const free = 0.73; // share of the screen height not under nav or buttons
+  const height = Math.max((yMax - yMin) / free, 1.45 / aspect);
+  const y = (yMin + yMax) / 2 - 0.045 * height;
+  const d = height / 2 / Math.tan((FOV * Math.PI) / 360);
+  return {
+    pos: new Vector3(0.15, y, WALL_Z + 0.3 + d),
+    look: new Vector3(0.15, y, WALL_Z),
+    fov: FOV,
+  };
+}
+
 const ZERO = new Vector2();
 const ease = (t: number) => t * t * (3 - 2 * t);
 const rbox = (w: number, h: number, d: number, r = 0.008) =>
@@ -186,10 +209,16 @@ export function RoomScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    // the resolution adapts to the device while the camera moves (see the loop)
-    const maxPr = Math.min(devicePixelRatio, 1.5);
-    let pr = maxPr;
-    renderer.setPixelRatio(pr);
+    // Two resolutions: a still picture is drawn sharp (up to the screen's own
+    // density on a phone), a moving one a little lighter and adapted to the
+    // device (see the loop). A still room costs almost nothing to redraw.
+    const small = Math.min(window.innerWidth, window.innerHeight) < 768;
+    const sharpPr = Math.min(devicePixelRatio, small ? 3 : 1.75);
+    const maxPr = Math.min(devicePixelRatio, small ? 2 : 1.5);
+    const minPr = Math.min(maxPr, small ? 1.4 : 0.8);
+    let pr = maxPr; // used while moving
+    let shown = sharpPr; // what the renderer is set to now
+    renderer.setPixelRatio(shown);
     renderer.setSize(W, H);
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.45;
@@ -210,6 +239,7 @@ export function RoomScene({
       (window as unknown as { __room?: unknown }).__room = { renderer, scene };
 
     const tex = new TextureLoader();
+    let redraw = () => {};
     /** Poly Haven PBR set */
     const pbr = (id: string, repeat: [number, number], ao = true): Pbr => {
       const set = (t: Texture, srgb: boolean) => {
@@ -729,11 +759,20 @@ export function RoomScene({
       ),
     );
 
+    /** bundles everything added since `from`, so it can be moved as one */
+    const grab = (from: number) => {
+      const g = new Group();
+      room.children.slice(from).forEach((c) => g.add(c));
+      room.add(g);
+      return g;
+    };
+
     // ── left wall cluster: a big framed photo, then the pegboard ────────
     const FR = { x: -1.36, y: 1.54, w: 0.86, h: 1.06 }; // much bigger frame
     const PB = { x: -0.44, y: 1.5, w: 0.88, h: 0.92 };
     const PZ = WALL_Z + 0.03; // everything pinned to the wall sits on this plane
 
+    const pegStart = room.children.length;
     const pbTex = pegboardTexture();
     pbTex.anisotropy = maxAniso;
     const pegPanel = new Mesh(
@@ -896,7 +935,10 @@ export function RoomScene({
     gaugeFace.position.set(-0.83, 1.2, PZ + 0.0355);
     room.add(gaugeFace);
 
+    const pegGroup = grab(pegStart);
+
     // floating shelf between the pegboard and the window
+    const shelfStart = room.children.length;
     const shelf = new Mesh(
       rbox(0.62, 0.035, 0.2, 0.008),
       new MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.55 }),
@@ -942,7 +984,10 @@ export function RoomScene({
     trinket.position.set(0.52, 1.97, WALL_Z + 0.1);
     add(trinket);
 
+    const shelfGroup = grab(shelfStart);
+
     // ── neon sign ───────────────────────────────────────────────────────
+    const signStart = room.children.length;
     const SIGN = { x: -0.9, y: 2.42, w: 1.62, h: 0.46 };
     const signBoard = new Mesh(
       rbox(SIGN.w, SIGN.h, 0.05, 0.02),
@@ -991,6 +1036,8 @@ export function RoomScene({
       add(standoff, false);
     }
     neonLight.position.set(SIGN.x, SIGN.y - 0.1, WALL_Z + 0.32);
+    const signGroup = grab(signStart);
+    const photoStart = room.children.length;
 
     // ── framed photograph: big, a real frame, shown as a clean HD picture ─
     const frameWood = new MeshStandardMaterial({
@@ -1035,9 +1082,54 @@ export function RoomScene({
         new MeshBasicMaterial({ map: t, toneMapped: false, color: 0xeeeeee }),
       );
       photo.position.set(FR.x, FR.y, PZ + 0.017);
-      room.add(photo);
+      photoGroup.add(photo);
+      // the scene's matrices may be frozen already: place it by hand
+      photoGroup.updateMatrixWorld(true);
+      redraw();
     });
     pin(FR.x, FR.y + FR.h / 2 + 0.03, 0xaaaaaa);
+    const photoGroup = grab(photoStart);
+
+    // ── the two arrangements ────────────────────────────────────────────
+    // Wide screens: sign and photo left of the computer. Tall screens: sign,
+    // photo and a bigger computer in one column, so all of it fits and reads.
+    let portrait = isPortrait(W / H);
+    /** set once the computer and speakers exist */
+    let arrangeDesk: ((tall: boolean) => void) | null = null;
+    let crtTop = 1.6;
+    /** move a wall group so that `from` lands on `to`, at `scale` */
+    const moveTo = (
+      g: Group,
+      from: { x: number; y: number },
+      to: { x: number; y: number },
+      scale: number,
+    ) => {
+      g.scale.set(scale, scale, 1);
+      g.position.set(to.x - from.x * scale, to.y - from.y * scale, 0);
+    };
+    const arrange = () => {
+      arrangeDesk?.(portrait);
+      const photoS = 0.8;
+      const photoY = crtTop + 0.05 + (FR.h * photoS) / 2;
+      const signS = 0.72;
+      const signY = photoY + (FR.h * photoS) / 2 + 0.08 + (SIGN.h * signS) / 2;
+      moveTo(
+        photoGroup,
+        FR,
+        portrait ? { x: 0.15, y: photoY } : FR,
+        portrait ? photoS : 1,
+      );
+      moveTo(
+        signGroup,
+        SIGN,
+        portrait ? { x: 0.15, y: signY } : SIGN,
+        portrait ? signS : 1,
+      );
+      // the pegboard and the little shelf would sit behind the photo
+      pegGroup.position.x = portrait ? -0.95 : 0;
+      shelfGroup.visible = !portrait;
+      scene.updateMatrixWorld(true);
+    };
 
     // ── models ──────────────────────────────────────────────────────────
     const loader = new GLTFLoader();
@@ -1158,27 +1250,35 @@ export function RoomScene({
         g.addColorStop(1, "rgba(0,0,0,0.22)");
         sctx.fillStyle = g;
         sctx.fillRect(0, 0, W2, H2);
-        sctx.fillStyle = "#cfe0ff";
-        sctx.font = "700 40px 'Courier New', monospace";
-        sctx.fillText("C:\\> whoami", 48, 84);
         sctx.fillStyle = "#ffffff";
-        sctx.font = "900 232px Impact, 'Arial Black', sans-serif";
-        sctx.fillText("RAFAY", 44, 300);
+        if (portrait) {
+          sctx.font = "900 210px Impact, 'Arial Black', sans-serif";
+          sctx.fillText("RAFAY", 40, 205);
+          sctx.font = "700 76px 'Courier New', monospace";
+        } else {
+          sctx.fillStyle = "#cfe0ff";
+          sctx.font = "700 40px 'Courier New', monospace";
+          sctx.fillText("C:\\> whoami", 48, 84);
+          sctx.fillStyle = "#ffffff";
+          sctx.font = "900 232px Impact, 'Arial Black', sans-serif";
+          sctx.fillText("RAFAY", 44, 300);
+          sctx.font = "700 62px 'Courier New', monospace";
+        }
         sctx.fillStyle = "#ffe9a8";
-        sctx.font = "700 62px 'Courier New', monospace";
+        const lead = portrait ? 88 : 78;
         const n = Math.floor(Math.max(0, t - 0.4) * 70);
         const words = text.slice(0, n).split(" ");
         let line = "";
-        let y = 392;
+        let y = portrait ? 312 : 392;
         for (const w of words) {
           const test = line ? `${line} ${w}` : w;
-          if (sctx.measureText(test).width > 930) {
-            sctx.fillText(line, 48, y);
-            y += 78;
+          if (sctx.measureText(test).width > 940) {
+            sctx.fillText(line, 40, y);
+            y += lead;
             line = w;
           } else line = test;
         }
-        sctx.fillText(line + (Math.floor(t * 2) % 2 ? "\u2588" : " "), 48, y);
+        sctx.fillText(line + (Math.floor(t * 2) % 2 ? "\u2588" : " "), 40, y);
         screenTex.needsUpdate = true;
       };
       drawScreen(0);
@@ -1196,6 +1296,9 @@ export function RoomScene({
         tvBox.max.z + 0.004,
       );
       room.add(screen);
+      const crt = new Group();
+      crt.add(tv, screen);
+      room.add(crt);
       screenLight.position.set(0.15, top + 0.3, tvBox.max.z + 0.5);
       contact(0.15, top, back + 0.16, 0.95, 0.6);
 
@@ -1229,8 +1332,20 @@ export function RoomScene({
         add(g);
         contact(x, top, back + 0.12, 0.15, 0.16);
       };
+      const speakersStart = room.children.length;
       spk(-0.39, 0.18);
       spk(0.7, -0.18);
+      const speakers = grab(speakersStart);
+
+      // on a phone the computer is a quarter bigger (scaled about its foot and
+      // back, so it stays on the desk); the speakers would be inside it
+      arrangeDesk = (tall) => {
+        const k = tall ? 1.25 : 1;
+        crt.scale.setScalar(k);
+        crt.position.set(0.15 * (1 - k), top * (1 - k), tvBox.min.z * (1 - k));
+        speakers.visible = !tall;
+        crtTop = top + (tvBox.max.y - top) * k;
+      };
 
       // keyboard, mouse, cables
       const kb = new Mesh(
@@ -1521,6 +1636,7 @@ export function RoomScene({
         ry: Math.PI + 0.3,
       });
       modelsReady = true;
+      arrange();
       // nothing moves any more: stop recomputing every object's matrix per frame
       scene.updateMatrixWorld(true);
       scene.matrixWorldAutoUpdate = false;
@@ -1550,6 +1666,11 @@ export function RoomScene({
     // render on demand: only when the camera, the pointer drift, the screen
     // text or the size changed (an idle room costs the GPU nothing)
     let dirty = 6;
+    let still = 0; // seconds since the camera last moved
+    redraw = () => {
+      shadowTicks = 3;
+      dirty = 3;
+    };
     const ro = new ResizeObserver(() => {
       W = el.clientWidth;
       H = el.clientHeight;
@@ -1557,6 +1678,12 @@ export function RoomScene({
       renderer.setSize(W, H);
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
+      if (isPortrait(W / H) !== portrait) {
+        portrait = !portrait;
+        arrange();
+        lastKey = -1; // the screen text has its own layout per arrangement
+        shadowTicks = 3;
+      }
       dirty = 3;
     });
     ro.observe(el);
@@ -1579,6 +1706,13 @@ export function RoomScene({
     let lastKey = -1;
     let lastRender = 0;
     const samples: number[] = [];
+    /** switch the drawing buffer's density (it must be redrawn afterwards) */
+    const density = (next: number) => {
+      if (next === shown) return;
+      shown = next;
+      renderer.setPixelRatio(shown);
+      dirty = Math.max(dirty, 2);
+    };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min((now - last) / 1000, 0.1);
@@ -1613,10 +1747,16 @@ export function RoomScene({
       }
       if (moving || driftMoved || !modelsReady || shadowTicks > 0)
         dirty = Math.max(dirty, 1);
+      // lighter while the camera moves, sharp again once it has settled
+      still = moving ? 0 : still + dt;
+      if (moving) density(pr);
+      else if (still > 0.18) density(sharpPr);
       if (dirty <= 0) return;
       dirty--;
 
-      const { far, near } = shots(W / H);
+      const wide = shots(W / H);
+      const { far } = wide;
+      const near = portrait ? portraitNear(W / H) : wide.near;
       const p = ease(cur);
       pos.lerpVectors(far.pos, near.pos, p);
       look.lerpVectors(far.look, near.look, p);
@@ -1644,13 +1784,11 @@ export function RoomScene({
           let next = pr;
           // step down quickly when frames miss ~25 fps, creep back up only when
           // there is plenty of headroom (the gap between the two stops flapping)
-          if (avg > 42 && pr > 0.7) next = Math.max(0.7, pr - 0.2);
+          if (avg > 42 && pr > minPr) next = Math.max(minPr, pr - 0.2);
           else if (avg < 26 && pr < maxPr) next = Math.min(maxPr, pr + 0.1);
           if (next !== pr) {
             pr = next;
-            renderer.setPixelRatio(pr);
-            renderer.setSize(W, H);
-            dirty = 2;
+            density(pr);
           }
         }
       } else samples.length = 0;
