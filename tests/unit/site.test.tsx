@@ -21,7 +21,7 @@ describe("site identity", () => {
 
 describe("Hero", () => {
   it("renders heading, nav, tagline and contact button", () => {
-    render(<Hero links={links} tagline="my tagline" portrait={null} />);
+    render(<Hero links={links} tagline="my tagline" />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Hi, i’m Rafay" }),
@@ -41,26 +41,13 @@ describe("Hero", () => {
     );
   });
 
-  it("shows no portrait (and no placeholder) until a photo exists", () => {
-    render(<Hero links={links} tagline="t" portrait={null} />);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-  });
-
-  it("shows the portrait with alt text when a photo exists", () => {
-    render(
-      <Hero
-        links={links}
-        tagline="t"
-        portrait={{
-          photo: "/hero/portrait.webp",
-          depth: null,
-          particles: null,
-        }}
-      />,
-    );
-    const img = screen.getByRole("img", {
-      name: "Portrait of Abdul Rafay Khan",
-    });
-    expect(img).toHaveAttribute("src", "/hero/portrait.webp");
+  it("shows the still picture of the room first (no 3D until idle)", () => {
+    const { container } = render(<Hero links={links} tagline="t" />);
+    const room = container.querySelector("[data-hero-room]");
+    expect(room).toHaveAttribute("data-hero-room", "still");
+    const img = room!.querySelector("img");
+    expect(img).toHaveAttribute("src", "/room/poster-desktop.webp");
+    expect(img).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("canvas")).toBeNull();
   });
 });

@@ -20,7 +20,6 @@ import {
   visibleSections,
   whatIDoCategories,
 } from "@/lib/data/select";
-import { getHeroPortrait } from "@/lib/hero-portrait";
 import { jsonLd, personJsonLd } from "@/lib/seo";
 import { site } from "@/lib/site";
 
@@ -34,11 +33,7 @@ export default function HomePage() {
     <Suspense
       fallback={
         <main id="main" className="bg-ink" style={{ overflowX: "clip" }}>
-          <Hero
-            links={[]}
-            tagline={site.defaultTagline}
-            portrait={getHeroPortrait()}
-          />
+          <Hero links={[]} tagline={site.defaultTagline} />
         </main>
       }
     >
@@ -68,7 +63,6 @@ async function Home() {
       <Hero
         links={navLinks(show)}
         tagline={content.site.heroTagline ?? site.defaultTagline}
-        portrait={getHeroPortrait()}
       />
       {show.marquee && <ScrollMarquee items={marqueeItems(content)} />}
       {show.about && <About text={content.site.aboutText!} />}

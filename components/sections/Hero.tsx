@@ -1,8 +1,5 @@
-import {
-  HeroPortrait,
-  type PortraitAssets,
-} from "@/components/hero/HeroPortrait";
 import { HeroTrack } from "@/components/hero/HeroTrack";
+import { RoomHero } from "@/components/hero/RoomHero";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { Navbar, type NavLink } from "@/components/sections/Navbar";
 import { ContactButton } from "@/components/ui/ContactButton";
@@ -11,53 +8,47 @@ import { site } from "@/lib/site";
 type HeroProps = {
   links: NavLink[];
   tagline: string;
-  /** null until a photo exists: the hero then shows no portrait */
-  portrait: PortraitAssets | null;
 };
 
-export function Hero({ links, tagline, portrait }: HeroProps) {
+/**
+ * The hero is a small interactive 3D room: a desk, a CRT that types the
+ * tagline, a neon sign and a framed photo. The real heading and tagline stay
+ * in the page as text for search engines and screen readers.
+ */
+export function Hero({ links, tagline }: HeroProps) {
   return (
     <HeroTrack>
       <section
         id="top"
         // sticky: stays pinned while the (taller) track scrolls past during the
-        // cinematic sequence; with a normal-height track it behaves as before
-        className="sticky top-0 flex h-svh flex-col"
+        // zoom; with a normal-height track it behaves as before
+        className="bg-ink sticky top-0 flex h-svh flex-col"
         style={{ overflowX: "clip" }}
       >
+        <RoomHero tagline={tagline} />
+
+        {/* soft shade so the nav and the buttons stay readable on the picture */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-black/60 to-transparent"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-black/60 to-transparent"
+        />
+
         <FadeIn css as="header" delay={0} y={-20} className="relative z-20">
           <Navbar links={links} />
         </FadeIn>
 
-        <div className="relative z-[15] overflow-hidden">
-          <FadeIn css delay={0.15} y={40}>
-            <h1 className="hero-heading hero-heading-size mt-6 w-full text-center leading-none font-black tracking-tight whitespace-nowrap uppercase sm:mt-4 md:-mt-5">
-              Hi, i&rsquo;m {site.shortName}
-            </h1>
-          </FadeIn>
-        </div>
+        <h1 className="sr-only">Hi, i&rsquo;m {site.shortName}</h1>
+        <p className="sr-only">{tagline}</p>
 
-        <div className="relative z-20 mt-auto flex items-end justify-between px-6 pb-7 sm:pb-8 md:px-10 md:pb-10">
-          <FadeIn css delay={0.35} y={20}>
-            <p
-              className="text-mist max-w-[160px] leading-snug font-light tracking-wide uppercase sm:max-w-[220px] md:max-w-[260px]"
-              style={{ fontSize: "clamp(0.75rem, 1.4vw, 1.5rem)" }}
-            >
-              {tagline}
-            </p>
-          </FadeIn>
+        <div className="relative z-20 mt-auto flex items-end justify-start px-6 pb-7 sm:pb-8 md:px-10 md:pb-10">
           <FadeIn css delay={0.5} y={20}>
             <ContactButton />
           </FadeIn>
         </div>
-
-        {/* The cinematic 3D scene is mounted here (above the heading, below
-          the navbar and bottom bar), filling the hero. */}
-        <div
-          id="hero-stage"
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-10"
-        />
 
         {/* Scroll hint: shown only by the scroll timeline */}
         <span
@@ -67,20 +58,6 @@ export function Hero({ links, tagline, portrait }: HeroProps) {
         >
           Scroll
         </span>
-
-        {portrait && (
-          <div
-            data-hero-portrait-slot
-            className="pointer-events-none absolute top-1/2 left-1/2 z-10 w-[280px] -translate-x-1/2 -translate-y-1/2 sm:top-auto sm:bottom-0 sm:w-[360px] sm:translate-y-0 md:w-[440px] lg:w-[520px]"
-          >
-            <FadeIn css delay={0.6} y={30}>
-              <HeroPortrait
-                assets={portrait}
-                alt={`Portrait of ${site.name}`}
-              />
-            </FadeIn>
-          </div>
-        )}
       </section>
     </HeroTrack>
   );

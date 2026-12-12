@@ -12,10 +12,11 @@ test.describe("phones start with motion off", () => {
     await expect(html).toHaveClass(/plain/);
     await expect(html).not.toHaveClass(/motion/);
 
-    // the ordinary hero: heading and photo are there, no 3D canvas
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // the ordinary hero: heading and the still room are there, no 3D canvas
+    await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+    await expect(page.locator("[data-hero-room] img")).toBeVisible();
     await page.waitForTimeout(3500);
-    await expect(page.locator("#hero-stage canvas")).toHaveCount(0);
+    await expect(page.locator("[data-hero-room] canvas")).toHaveCount(0);
 
     // the tip appears on its own, briefly
     const tip = page.locator("[data-motion-tip]");
@@ -26,8 +27,8 @@ test.describe("phones start with motion off", () => {
     await page.getByRole("button", { name: /plain mode is on/i }).click();
     await expect(html).toHaveClass(/motion/);
     await expect(tip).toHaveCount(0);
-    await expect(page.locator("#hero-stage canvas")).toBeVisible({
-      timeout: 30_000,
+    await expect(page.locator("[data-hero-room] canvas")).toBeAttached({
+      timeout: 60_000,
     });
 
     // the choice is remembered

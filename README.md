@@ -11,7 +11,7 @@ Free tiers throughout: Vercel Hobby, Supabase Free, Groq free, Gemini free.
 
 | Area                                              | What you get                                                                                                                                                                                                                                   |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hero**                                          | A cinematic, scroll-pinned 3D hero built from your photo (depth-parallax plane, neural-net and architecture scenes), with a one-time particle intro. Falls back to the plain photo in plain mode, with reduced motion, or on weak devices.     |
+| **Hero**                                          | A small interactive 3D room: a desk with a CRT that types your tagline, a neon "Hey, I'm Rafay" sign, your framed photo, a bookshelf wall and a couch corner. A still picture of the room paints first; the live room loads after the page is idle and scrolling zooms the camera from the whole room to the desk. Plain mode, reduced motion, weak devices and phones (until the bolt is tapped) keep the still. |
 | **Work**                                          | Key projects as sticky stacking cards, then a filterable grid with a **Grid / Galaxy** toggle. The galaxy is a 3D map: each category is a cluster, projects sit by similarity, hover shows the headline metric, click flies to the case study. |
 | **Case studies**                                  | `/work/[slug]`: pitch, demo, product / client / automation blocks, trained-vs-integrated table, architecture diagram (Mermaid pre-rendered to SVG), changelog, downloadable cleaned n8n workflow. Every block shows only when it has data.     |
 | **About, What I do, Education & skills, Contact** | All editable in the admin. Empty sections and their nav links disappear.                                                                                                                                                                       |
@@ -111,17 +111,21 @@ Never commit `.env*` files (only `.env.example` is tracked).
 
 An uploaded n8n workflow is cleaned on the server (credentials, webhook ids and secret-looking values removed). You see exactly what was removed before anything is stored, and the raw file is never saved.
 
-## The hero photo pipeline
+## The 3D room hero
 
-The 3D hero is made from one photo with scripts in `tools/` (Python 3.10+; run offline, outputs are committed):
+The hero is a three.js scene (`components/three/room/`). Every object, texture and light is listed in `components/three/room/ASSETS.md`. Models and textures come from Poly Haven (CC0); the rest is built in code or drawn at runtime.
 
 ```bash
-python -m venv tools/.venv && tools/.venv/Scripts/pip install rembg onnxruntime pillow numpy
-tools/.venv/Scripts/python tools/cutout.py <your-photo>        # background removed → public/hero/portrait.webp
-tools/.venv/Scripts/python tools/portrait_pipeline.py          # depth map + 8,000 particles → public/hero/
+# originals live (git-ignored) in tools/room-src/, see ASSETS.md for the model ids
+tools/.venv/Scripts/python tools/room_assets.py          # compress → public/room/ (about 4.6 MB)
+npm run dev                                              # then, to refresh the still pictures:
+node tools/room_poster.mjs                               # photograph the opening shot
+tools/.venv/Scripts/python tools/room_poster_convert.py  # → public/room/poster-*.webp
 ```
 
-Depth comes from Depth Anything V2 Small (Apache-2.0, downloaded once into the gitignored `tools/models/`). The photo's pixels are never edited by the 3D scene. `tools/education_photos.py` prepares the graduation photo and degree.
+The scene reads the tagline from the admin and types it on the CRT screen. The framed photo is `public/room/photo-frame.webp` (a head-and-torso crop of your original photo). The still pictures show the tagline as it was when they were photographed: re-run the two poster commands after changing it. `/dev/room` (development only) shows the room with a zoom slider.
+
+`tools/education_photos.py` prepares the graduation photo and degree. The older portrait scripts (`cutout.py`, `portrait_pipeline.py`) are no longer used by the hero.
 
 ## Checks
 
@@ -139,8 +143,8 @@ npm run format:check
 
 ## Performance, accessibility and security
 
-- **Budget and what is measured:** the target is Lighthouse mobile ≥ 90 with LCP < 2.5 s and TBT < 200 ms. With motion off (plain mode, reduced motion) the home page scores **99** (LCP 1.9 s, TBT 90 ms, 216 KB of script). With the cinematic 3D hero on, a lab run with no scrolling or tapping scores about **55–60** (LCP 3–5 s, TBT 0.8–1.2 s): three.js is roughly 190 KB of script and about a second of main-thread work, and the lab never scrolls, so the 3D canvas is the last thing painted. Real visitors usually scroll or tap within a second or two, which ends the lab-style LCP measurement. The 3D code, the chat and the galaxy are separate chunks loaded on demand, and Mermaid never ships to visitors (diagrams are SVG made on save). The accessibility, SEO and best-practices budgets are enforced in CI; the speed numbers are warnings (`lighthouserc.json`).
-- **Motion:** plain mode (a visible bolt toggle) and the OS reduced-motion setting turn off animation and all 3D. **Phones start with motion off** (a touch screen under 768 px): they get the ordinary hero, and a short tip points at the bolt ("Tap the bolt to turn on the 3D motion"). The tip shows once, for a few seconds, and is never part of the layout. Turning motion on is remembered. Tablets and desktops start with motion on. Weak, data-saver and low-memory devices get the static photo.
+- **Budget and what is measured (the numbers below were measured on the previous portrait hero; re-measure with the 3D room):** the target is Lighthouse mobile ≥ 90 with LCP < 2.5 s and TBT < 200 ms. With motion off (plain mode, reduced motion) the home page scores **99** (LCP 1.9 s, TBT 90 ms, 216 KB of script). With the cinematic 3D hero on, a lab run with no scrolling or tapping scores about **55–60** (LCP 3–5 s, TBT 0.8–1.2 s): three.js is roughly 190 KB of script and about a second of main-thread work, and the lab never scrolls, so the 3D canvas is the last thing painted. Real visitors usually scroll or tap within a second or two, which ends the lab-style LCP measurement. The 3D code, the chat and the galaxy are separate chunks loaded on demand, and Mermaid never ships to visitors (diagrams are SVG made on save). The accessibility, SEO and best-practices budgets are enforced in CI; the speed numbers are warnings (`lighthouserc.json`).
+- **Motion:** plain mode (a visible bolt toggle) and the OS reduced-motion setting turn off animation and all 3D. **Phones start with motion off** (a touch screen under 768 px): they get the ordinary hero, and a short tip points at the bolt ("Tap the bolt to turn on the 3D motion"). The tip shows once, for a few seconds, and is never part of the layout. Turning motion on is remembered. Tablets and desktops start with motion on. Weak, data-saver and low-memory devices get the still picture of the room.
 - **Accessibility:** one `h1`, landmarks, labelled controls, keyboard-reachable galaxy projects (a hidden link list), visible focus, axe checks in CI. Manual pass worth repeating after design changes: keyboard-only tour, a screen-reader pass of the chat and matcher, 200% zoom, and contrast over the animated hero.
 - **Security:** a strict Content-Security-Policy and other headers (see `next.config.ts`), zod validation on every route and action, admin checked in three places, markdown and SVG sanitised, upload type and size checks, origin checks and Postgres rate limits on the contact form and both AI endpoints, prompt-injection guards, no personal data in analytics, secrets only in environment variables.
 

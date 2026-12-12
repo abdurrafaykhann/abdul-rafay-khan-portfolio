@@ -56,3 +56,10 @@ npm-debug.log*
 
 # Downloaded ML models (photo pipeline)
 tools/models/
+
+# original room models (re-downloadable from polyhaven.com, CC0)
+/tools/room-src/
+/public/_room-preview/
+
+# photographed stills (intermediate)
+/tools/.poster/

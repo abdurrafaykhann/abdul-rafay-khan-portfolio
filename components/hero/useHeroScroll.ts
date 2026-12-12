@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import type { HeroRig } from "@/components/three/hero/world/world";
 import { gsap } from "@/lib/gsap-scroll";
 
 /**
  * The master scroll timeline for the cinematic hero. One scrubbed GSAP
  * timeline across the pinned track:
- *   - rig.p 0 → 1 drives the whole 3D scene (camera + every layer)
+ *   - rig.p 0 → 1 drives the room's camera (whole room → the desk)
  *   - the scroll hint fades out as the sequence starts
- *   - the final line fades in for the final reveal
  * Scrubbing makes it reverse naturally; everything is reverted on cleanup.
  */
-export function useHeroScroll(enabled: boolean, rig: RefObject<HeroRig>) {
+export function useHeroScroll(enabled: boolean, rig: RefObject<{ p: number }>) {
   useEffect(() => {
     if (!enabled) return;
     const track = document.querySelector<HTMLElement>("[data-hero-track]");
@@ -27,11 +25,15 @@ export function useHeroScroll(enabled: boolean, rig: RefObject<HeroRig>) {
           trigger: track,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.6,
+          // the camera glides on its own (see RoomScene), so no extra scrub lag
+          scrub: true,
         },
       });
-      tl.fromTo(state, { p: 0 }, { p: 1, duration: 1 }, 0)
-        .to("[data-hero-scrollhint]", { opacity: 0, duration: 0.06 }, 0.01);
+      tl.fromTo(state, { p: 0 }, { p: 1, duration: 1 }, 0).to(
+        "[data-hero-scrollhint]",
+        { opacity: 0, duration: 0.06 },
+        0.01,
+      );
     }, track);
 
     return () => {
