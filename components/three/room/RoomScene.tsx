@@ -276,8 +276,9 @@ export function RoomScene({
     };
 
     // ── lights: warm and moody. Lamp pool, glowing walls, a cool hint of city ─
-    scene.add(new HemisphereLight(0x6a3a9c, 0x18011f, 0.75));
-    scene.add(new AmbientLight(0x3a1f5a, 0.65));
+    const sky1 = new HemisphereLight(0x6a3a9c, 0x18011f, 0.75);
+    const fill = new AmbientLight(0x3a1f5a, 0.65);
+    scene.add(sky1, fill);
 
     const city = new SpotLight(0x9a62e8, 14, 10, 0.85, 0.9, 1.4);
     city.position.set(WIN.x + 0.2, WIN.y + 0.4, WALL_Z + 0.5);
@@ -1126,6 +1127,11 @@ export function RoomScene({
     };
     const arrange = () => {
       arrangeDesk?.(portrait);
+      // a small screen, often seen in daylight, needs the moody room lifted (the
+      // photo and the screen text are not tone-mapped, so they stay as they are)
+      renderer.toneMappingExposure = portrait ? 2.4 : 1.45;
+      sky1.intensity = portrait ? 2.4 : 0.75;
+      fill.intensity = portrait ? 2.2 : 0.65;
       const photoS = 0.8;
       const photoY = crtTop + 0.05 + (FR.h * photoS) / 2;
       const signS = 0.72;
