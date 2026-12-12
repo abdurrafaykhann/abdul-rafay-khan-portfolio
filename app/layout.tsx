@@ -24,6 +24,8 @@ export const metadata: Metadata = {
     description: site.description,
   },
   twitter: { card: "summary_large_image" },
+  // proves ownership to Google Search Console (must stay, or it un-verifies)
+  verification: { google: "zuJGaVnxFVrIihvBVdajQ8scLWOKeRyjfzUy6gmTAIc" },
 };
 
 export const viewport: Viewport = {
