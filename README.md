@@ -1,5 +1,7 @@
 # Abdul Rafay Khan — AI Engineer portfolio
 
+**Live site: [abdul-rafay-khan-portfolio-plum.vercel.app](https://abdul-rafay-khan-portfolio-plum.vercel.app)** · Built by Abdul Rafay Khan, AI Engineer and full-stack developer.
+
 A cinematic, scroll-driven portfolio with a built-in admin dashboard and three AI features. Everything on the site is managed from `/admin`: add a project, publish it, and it is live (with its own case-study page, search-engine metadata and AI knowledge) without redeploying.
 
 **Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · GSAP · React Three Fiber / three.js · Supabase (Postgres, pgvector, Auth, Storage) · Groq + Gemini · Vercel.
