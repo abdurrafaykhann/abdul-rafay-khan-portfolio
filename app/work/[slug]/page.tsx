@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PlainModeToggle } from "@/components/ui/PlainModeToggle";
 import { CaseStudy } from "@/components/work/CaseStudy";
 import { getContent, getPublishedSlugs } from "@/lib/data/content";
-import { findProject } from "@/lib/data/select";
+import { findProject, primaryCategory } from "@/lib/data/select";
 import { creativeWorkJsonLd, jsonLd, projectDescription } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { siteUrl } from "@/lib/site-url";
@@ -32,7 +32,8 @@ export async function generateMetadata({
   const url = `${siteUrl()}/work/${p.slug}`;
   const description = projectDescription(p);
   return {
-    title: `${p.title} — ${site.shortName}`,
+    title: `${p.title} — ${site.name}`,
+    keywords: [...p.tech, site.name],
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -74,7 +75,12 @@ export default async function WorkPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: jsonLd(creativeWorkJsonLd(project)),
+            __html: jsonLd(
+              creativeWorkJsonLd(
+                project,
+                primaryCategory(project, content.categories)?.name,
+              ),
+            ),
           }}
         />
         <CaseStudy project={project} content={content} />

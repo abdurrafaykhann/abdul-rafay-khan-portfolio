@@ -7,5 +7,5 @@ export const site = {
   defaultTagline:
     "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer",
   description:
-    "AI Engineer and Full Stack Developer building automations, AI products and websites that work.",
+    "Abdul Rafay Khan is an AI engineer and full-stack developer: machine learning, computer vision, AI agents, RAG chatbots, automation and websites. Case studies and live demos.",
 } as const;

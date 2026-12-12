@@ -55,6 +55,13 @@ async function Home() {
           __html: jsonLd(
             personJsonLd({
               linkedin: content.site.socials.linkedin,
+              github: content.site.socials.github,
+              knowsAbout: [
+                ...new Set([
+                  ...content.categories.map((c) => c.name),
+                  ...content.projects.flatMap((p) => p.tech),
+                ]),
+              ],
               description: content.site.aboutText ?? undefined,
             }),
           ),
