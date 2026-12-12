@@ -137,6 +137,23 @@ function portraitNear(aspect: number): Shot {
   };
 }
 
+/**
+ * The phone's opening shot: from a little above, looking down into the room, so
+ * the screen is filled with the room (wall, desk, table, floor) and not with
+ * ceiling. The top of the picture leaves room for the navigation above the sign.
+ */
+function portraitFar(aspect: number): Shot {
+  const FOV = 66;
+  const height = 3.0 / aspect; // about 3 m of the back wall across
+  const d = height / 2 / Math.tan((FOV * Math.PI) / 360);
+  const look = Math.min(1.7, Math.max(0.8, 3.75 - height / 2));
+  return {
+    pos: new Vector3(0.15, 1.95, WALL_Z + d),
+    look: new Vector3(0.15, look, WALL_Z),
+    fov: FOV,
+  };
+}
+
 const ZERO = new Vector2();
 const ease = (t: number) => t * t * (3 - 2 * t);
 const rbox = (w: number, h: number, d: number, r = 0.008) =>
@@ -1755,7 +1772,7 @@ export function RoomScene({
       dirty--;
 
       const wide = shots(W / H);
-      const { far } = wide;
+      const far = portrait ? portraitFar(W / H) : wide.far;
       const near = portrait ? portraitNear(W / H) : wide.near;
       const p = ease(cur);
       pos.lerpVectors(far.pos, near.pos, p);
