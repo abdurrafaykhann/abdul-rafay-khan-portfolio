@@ -2,7 +2,7 @@
 // this file. Secrets are NOT here: they are entered in the Cloudflare dashboard.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "abdul-rafay-portfolio",
+  "name": "abdul-rafay-khan-portfolio",
   "main": "cloudflare-worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -17,7 +17,7 @@
   },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "abdul-rafay-portfolio" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "abdul-rafay-khan-portfolio" }
   ],
   // prerendered and cached pages (KV needs no payment card; a change saved in
   // Admin can take about a minute longer to show everywhere)
