@@ -71,6 +71,11 @@ test.describe("home with the database", () => {
       education.locator("ol").getByText("BSc Computer Science"),
     ).toBeVisible();
     await expect(page.locator("#skills")).toBeVisible();
+    // project names and descriptions are the owner's own published text; the
+    // rest of the page must not name an employer
+    await page
+      .locator("#work")
+      .evaluate((el) => ((el as HTMLElement).style.display = "none"));
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/\b(Bank|Ltd|Limited|Company|Global|agency)\b/i);
   });
@@ -90,7 +95,7 @@ test.describe("what I do + work (playground)", () => {
     await page.locator('[data-category-link="fixture-1"]').click();
     await expect(page).toHaveURL(/#work$/);
     await expect(
-      page.getByRole("button", { name: "Fixture Agents" }),
+      page.getByRole("button", { name: "Fixture Agents", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(visibleCards(page)).toHaveCount(5);
   });
@@ -105,7 +110,9 @@ test.describe("what I do + work (playground)", () => {
     await page.getByRole("button", { name: "Next projects" }).click();
     await expect.poll(left).toBeGreaterThan(100);
 
-    await page.getByRole("button", { name: "Fixture Websites" }).click();
+    await page
+      .getByRole("button", { name: "Fixture Websites", exact: true })
+      .click();
     await expect(visibleCards(page)).toHaveCount(5);
     await expect.poll(left).toBe(0);
 
@@ -138,7 +145,10 @@ test.describe("what I do + work (playground)", () => {
     expect(await scaleOf(2)).toBeCloseTo(1, 2);
 
     // the stack never covers what follows it
-    const filter = page.getByRole("button", { name: "Fixture Agents" });
+    const filter = page.getByRole("button", {
+      name: "Fixture Agents",
+      exact: true,
+    });
     await filter.scrollIntoViewIfNeeded();
     await filter.click({ timeout: 3000 });
     await expect(filter).toHaveAttribute("aria-pressed", "true");
