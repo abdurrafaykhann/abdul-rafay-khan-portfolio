@@ -68,8 +68,10 @@ export function HoloCard({
       return;
     }
     const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
+      (entries) => {
+        // a busy page delivers several reports at once: the first one ("not
+        // yet") must not hide a later "in view"
+        if (!entries.some((e) => e.isIntersecting)) return;
         setNear(true);
         io.disconnect();
       },
@@ -121,6 +123,9 @@ export function HoloCard({
     <div
       ref={ref}
       className="vs-holo-card"
+      // until its graphics context starts, a card is the printed version
+      // (the script then switches it to "ready")
+      data-vs-state="nogl"
       data-foil={foil}
       data-coverage={coverage}
       style={style}

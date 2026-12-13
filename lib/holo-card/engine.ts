@@ -487,8 +487,8 @@ export function mountHoloCard(
   const ro = new ResizeObserver(resize);
   ro.observe(tilt);
   resize();
-  const io = new IntersectionObserver(([e]) => {
-    S.vis = e.isIntersecting;
+  const io = new IntersectionObserver((entries) => {
+    S.vis = entries[entries.length - 1].isIntersecting; // the newest report
     if (S.vis) {
       S.last = 0;
       loop();
