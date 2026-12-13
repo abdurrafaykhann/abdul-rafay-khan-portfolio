@@ -3,11 +3,20 @@
  * keeps the free database awake (Vercel does this from vercel.json).
  */
 import app from "./.open-next/worker.js";
+import { isMissing, projectSlug } from "./cloudflare/missing-project.js";
 
 export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
 
 const worker = {
-  fetch: app.fetch,
+  async fetch(request, env, ctx) {
+    const slug = projectSlug(request);
+    if (slug && (await isMissing(slug, env))) {
+      // an address no route matches: the site's own 404 page and status
+      const notFound = new URL("/__not-found", request.url);
+      return app.fetch(new Request(notFound, request), env, ctx);
+    }
+    return app.fetch(request, env, ctx);
+  },
   async scheduled(_event, env, ctx) {
     const request = new Request("https://self/api/keepalive", {
       headers: { authorization: `Bearer ${env.CRON_SECRET}` },
