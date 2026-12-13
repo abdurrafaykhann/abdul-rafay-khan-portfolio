@@ -19,11 +19,12 @@
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "abdul-rafay-portfolio" }
   ],
-  // prerendered and cached pages
-  "r2_buckets": [
+  // prerendered and cached pages (KV needs no payment card; a change saved in
+  // Admin can take about a minute longer to show everywhere)
+  "kv_namespaces": [
     {
-      "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "bucket_name": "abdul-rafay-portfolio-cache"
+      "binding": "NEXT_INC_CACHE_KV",
+      "id": "f9dd08d1f7f94304aa92f3fbd5809755"
     }
   ],
   // hourly refresh of cached pages, and "refresh now" when Admin saves
