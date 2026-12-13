@@ -117,4 +117,4 @@ export const MOTION_INIT_SCRIPT = `(function(){try{var d=document.documentElemen
   PLAIN_MODE_KEY,
 )})}catch(e){}var ph=false;try{ph=matchMedia("(pointer: coarse)").matches&&Math.min(screen.width,screen.height)<768}catch(e){}var p=s==="1"||(s!=="0"&&ph);var r=window.matchMedia&&matchMedia(${JSON.stringify(
   REDUCED_QUERY,
-)}).matches;if(p)d.classList.add("plain");if(!p&&!r)d.classList.add("motion");setTimeout(function(){if(!window.__motionReady)d.classList.remove("motion")},5000)}catch(e){}})();`;
+)}).matches;d.classList.add("boot-js");setTimeout(function(){d.classList.remove("boot-js")},25000);if(p)d.classList.add("plain");if(!p&&!r)d.classList.add("motion");setTimeout(function(){if(!window.__motionReady)d.classList.remove("motion")},5000)}catch(e){}})();`;

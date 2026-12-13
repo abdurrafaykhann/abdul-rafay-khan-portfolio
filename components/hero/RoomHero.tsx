@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { RoomRig } from "@/components/three/room/RoomScene";
+import { bootStore } from "@/lib/hero/boot-store";
 import { cinematicStore } from "@/lib/hero/cinematic-store";
 import { tierForWidth } from "@/lib/hero/config";
 import { canRun3D, detectDevice, isTouchOnly } from "@/lib/hero/intro";
@@ -53,10 +54,17 @@ export function RoomHero({ tagline }: { tagline: string }) {
         idleId = globalThis.setTimeout(start, 300) as unknown as number;
       }
     };
-    const timer = window.setTimeout(() => {
-      if (document.readyState === "complete") whenIdle();
-      else window.addEventListener("load", whenIdle, { once: true });
-    }, 600);
+    // under the loading screen the room starts at once; otherwise it waits
+    // until the page has loaded and is idle
+    const behindLoader = bootStore.covering();
+    const timer = window.setTimeout(
+      () => {
+        if (behindLoader) start();
+        else if (document.readyState === "complete") whenIdle();
+        else window.addEventListener("load", whenIdle, { once: true });
+      },
+      behindLoader ? 0 : 600,
+    );
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -96,6 +104,7 @@ export function RoomHero({ tagline }: { tagline: string }) {
           />
           {/* Plain <img>: the largest element on first paint (LCP). */}
           <img
+            data-hero-poster
             src="/room/poster-desktop.webp"
             alt=""
             aria-hidden
@@ -117,8 +126,13 @@ export function RoomHero({ tagline }: { tagline: string }) {
             rig={rig}
             tagline={tagline}
             drift={!touch}
-            onReady={() => setReady(true)}
+            onProgress={(p) => bootStore.progress(p)}
+            onReady={() => {
+              bootStore.heroReady();
+              setReady(true);
+            }}
             onError={() => {
+              bootStore.heroReady();
               cinematicStore.set(null);
               setRun(false);
               setPinned(false);

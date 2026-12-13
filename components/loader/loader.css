@@ -1,0 +1,82 @@
+/*
+  The opening screen. It is in the server's HTML so it shows before any script
+  has loaded; the head script adds .boot-js, so without JavaScript (or if the
+  app never starts) the page is never left covered.
+*/
+.boot {
+  display: none;
+}
+html.boot-js .boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  text-align: center;
+  color: #d7e2ea;
+  background:
+    radial-gradient(60% 45% at 50% 55%, rgba(118, 33, 176, 0.28), transparent),
+    #0c0c0c;
+  transition: opacity 0.55s ease;
+}
+html.boot-js:has(.boot) {
+  overflow: hidden;
+}
+html.boot-js .boot[data-leaving="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.boot-name {
+  font-size: clamp(1.6rem, 6vw, 3rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.boot-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.boot-number {
+  font-size: clamp(3.5rem, 18vw, 8rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(120deg, #d7e2ea 10%, #b600a8 55%, #be4c00);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.boot-bar {
+  width: min(320px, 70vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(215, 226, 234, 0.14);
+}
+.boot-bar > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #7621b0, #b600a8, #be4c00);
+}
+.boot-skip {
+  margin-top: 0.5rem;
+  border: 1px solid rgba(215, 226, 234, 0.35);
+  border-radius: 999px;
+  padding: 0.5rem 1.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+html.plain .boot {
+  transition: none;
+}

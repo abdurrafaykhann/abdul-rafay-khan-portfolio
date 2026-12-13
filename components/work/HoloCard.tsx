@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { generateArt, loadArt } from "@/lib/holo-card/art";
 import { mountHoloCard, type HoloCardApi } from "@/lib/holo-card/engine";
 import "./holo-card.css";
@@ -57,6 +57,28 @@ export function HoloCard({
   const ref = useRef<HTMLDivElement>(null);
   const api = useRef<HoloCardApi | null>(null);
 
+  // a card gets its graphics context only when it is about to be seen: a dozen
+  // of them starting together stalls the page as it opens
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) {
+      queueMicrotask(() => setNear(true));
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        setNear(true);
+        io.disconnect();
+      },
+      { rootMargin: "500px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // mount the shader once; clean everything up on unmount
   useEffect(() => {
     const el = ref.current;
@@ -65,12 +87,13 @@ export function HoloCard({
       el.dataset.vsState = "nogl"; // a printed card with a CSS foil
       return;
     }
+    if (!near) return;
     api.current = mountHoloCard(el);
     return () => {
       api.current?.destroy();
       api.current = null;
     };
-  }, []);
+  }, [near]);
 
   // the picture for the art window
   useEffect(() => {
@@ -85,7 +108,7 @@ export function HoloCard({
     return () => {
       cancelled = true;
     };
-  }, [art, name, accent]);
+  }, [art, name, accent, near]);
 
   const style = {
     "--vs-holo-card-width": "min(340px, 86vw)",

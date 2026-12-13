@@ -142,7 +142,7 @@ function project(n: number): Project {
   };
 }
 
-/** 15 projects: 3 key ones, 3 used categories (+1 empty), so "Load more",
+/** 15 projects: 3 key ones, 3 used categories (+1 empty), so sideways scrolling,
  *  the filter bar and the stacking cards can all be exercised. */
 export const FIXTURE_CONTENT: SiteContent = {
   categories,

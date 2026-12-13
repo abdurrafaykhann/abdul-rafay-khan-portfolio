@@ -95,21 +95,22 @@ test.describe("what I do + work (playground)", () => {
     await expect(visibleCards(page)).toHaveCount(5);
   });
 
-  test("filter bar and Load more", async ({ page }) => {
+  test("filter bar and the sideways project row", async ({ page }) => {
     await page.goto("/dev");
     await page.locator("[data-all-work]").scrollIntoViewIfNeeded();
-    await expect(visibleCards(page)).toHaveCount(12);
-
-    await page.getByRole("button", { name: "Load more" }).click();
     await expect(visibleCards(page)).toHaveCount(15);
+
+    const row = page.locator("[data-project-row]");
+    const left = () => row.evaluate((el) => el.scrollLeft);
+    await page.getByRole("button", { name: "Next projects" }).click();
+    await expect.poll(left).toBeGreaterThan(100);
 
     await page.getByRole("button", { name: "Fixture Websites" }).click();
     await expect(visibleCards(page)).toHaveCount(5);
-    // cards settle fully visible after the Flip animation
-    await expect(visibleCards(page).first()).toHaveCSS("opacity", "1");
+    await expect.poll(left).toBe(0);
 
     await page.getByRole("button", { name: "All", exact: true }).click();
-    await expect(visibleCards(page)).toHaveCount(12);
+    await expect(visibleCards(page)).toHaveCount(15);
   });
 
   test("key project cards stack and scale down as later cards cover them", async ({

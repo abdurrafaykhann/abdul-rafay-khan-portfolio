@@ -88,14 +88,14 @@ describe("Work", () => {
     expect(container.querySelectorAll("[data-project-card]")).toHaveLength(15);
   });
 
-  it("shows 12 projects, then the rest after Load more", () => {
+  it("lays every project out in one row that scrolls sideways", () => {
     const { container } = render(<Work content={FIXTURE_CONTENT} overlap />);
-    expect(visibleCards(container)).toHaveLength(12);
-    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(visibleCards(container)).toHaveLength(15);
+    const row = container.querySelector("[data-project-row]")!;
+    expect(row.className).toContain("overflow-x-auto");
     expect(
-      screen.queryByRole("button", { name: "Load more" }),
-    ).not.toBeInTheDocument();
+      row.querySelectorAll("[data-project-card]:not([hidden])"),
+    ).toHaveLength(15);
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("filters by category and only offers categories that have projects", () => {
@@ -122,7 +122,7 @@ describe("Work", () => {
     expect(visibleCards(container)).toHaveLength(5);
 
     fireEvent.click(within(bar).getByRole("button", { name: "All" }));
-    expect(visibleCards(container)).toHaveLength(12);
+    expect(visibleCards(container)).toHaveLength(15);
   });
 
   it("status badge appears only when the project enables it", () => {

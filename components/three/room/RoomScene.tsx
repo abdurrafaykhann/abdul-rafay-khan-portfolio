@@ -13,6 +13,7 @@ import {
   Color,
   CylinderGeometry,
   DoubleSide,
+  LoadingManager,
   Fog,
   Group,
   HemisphereLight,
@@ -40,6 +41,7 @@ import {
   WebGLRenderer,
   type Material,
 } from "three";
+import { bootStore } from "@/lib/hero/boot-store";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -193,7 +195,9 @@ export type RoomRig = { p: number };
 export type RoomProps = {
   /** shared scroll progress, read every frame: 0 = the whole room, 1 = the desk */
   rig: RefObject<RoomRig>;
-  /** called once the models are placed and a frame has been drawn */
+  /** 0..1 as the room's files arrive */
+  onProgress?: (fraction: number) => void;
+  /** called once everything is loaded, on the graphics card and drawn */
   onReady?: () => void;
   /** called if the models could not be loaded (the poster stays) */
   onError?: () => void;
@@ -205,16 +209,17 @@ export type RoomProps = {
 
 export function RoomScene({
   rig,
+  onProgress,
   onReady,
   onError,
   drift = true,
   tagline = "AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer",
 }: RoomProps) {
   const host = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onReady, onError });
+  const callbacks = useRef({ onProgress, onReady, onError });
   useEffect(() => {
-    callbacks.current = { onReady, onError };
-  }, [onReady, onError]);
+    callbacks.current = { onProgress, onReady, onError };
+  }, [onProgress, onReady, onError]);
 
   useEffect(() => {
     const el = host.current;
@@ -255,7 +260,14 @@ export function RoomScene({
     if (process.env.NODE_ENV !== "production")
       (window as unknown as { __room?: unknown }).__room = { renderer, scene };
 
-    const tex = new TextureLoader();
+    // one manager for every file, so loading can be measured and awaited
+    const manager = new LoadingManager();
+    manager.onProgress = (_url, loaded, total) =>
+      callbacks.current.onProgress?.((loaded / total) * 0.9);
+    const allLoaded = new Promise<void>((done) => {
+      manager.onLoad = () => done();
+    });
+    const tex = new TextureLoader(manager);
     let redraw = () => {};
     /** Poly Haven PBR set */
     const pbr = (id: string, repeat: [number, number], ao = true): Pbr => {
@@ -1155,7 +1167,7 @@ export function RoomScene({
     };
 
     // ── models ──────────────────────────────────────────────────────────
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader(manager);
     const load = (id: string) =>
       new Promise<Group>((res, rej) =>
         loader.load(
@@ -1207,8 +1219,12 @@ export function RoomScene({
       room.add(m);
     };
     let drawScreen: ((t: number) => void) | null = null;
+    let warmed = false; // nothing is drawn until the room is complete
     let modelsReady = false;
     let shadowTicks = 3;
+
+    // the desk's walnut (Poly Haven wood_table_001), fetched with the models
+    const deskPbr = pbr("wood_table_001", [1.6, 1]);
 
     (async () => {
       const [table, tv, lampM, plant, chair, clock, sofa, ctable] =
@@ -1224,8 +1240,7 @@ export function RoomScene({
         ]);
       if (disposed) return;
 
-      // desk: a real walnut tabletop (Poly Haven wood_table_001)
-      const deskPbr = pbr("wood_table_001", [1.6, 1]);
+      // desk: a real walnut tabletop
       table.traverse((m) => {
         const mesh = m as Mesh;
         if (!mesh.isMesh) return;
@@ -1663,6 +1678,17 @@ export function RoomScene({
       // nothing moves any more: stop recomputing every object's matrix per frame
       scene.updateMatrixWorld(true);
       scene.matrixWorldAutoUpdate = false;
+      // wait for the last textures (but never for ever), then do all the
+      // one-off work now rather than during the visitor's first scroll
+      await Promise.race([
+        allLoaded,
+        new Promise((done) => setTimeout(done, 8000)),
+      ]);
+      if (disposed) return;
+      await warmUp();
+      if (disposed) return;
+      warmed = true;
+      callbacks.current.onProgress?.(1);
       // two frames later the first full picture is on screen: reveal it
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -1673,6 +1699,41 @@ export function RoomScene({
       console.error("room models failed", e);
       if (!disposed) callbacks.current.onError?.();
     });
+
+    /**
+     * Compiles the shaders, sends the textures to the graphics card and draws
+     * the whole camera path once, so nothing stalls later.
+     */
+    async function warmUp() {
+      try {
+        await renderer.compileAsync(scene, camera);
+      } catch {
+        /* the first frames compile what is left */
+      }
+      if (disposed) return;
+      scene.traverse((o) => {
+        const m = (o as Mesh).material as Material | Material[] | undefined;
+        (Array.isArray(m) ? m : m ? [m] : []).forEach((mat) => {
+          Object.values(mat).forEach((v) => {
+            if ((v as Texture | null)?.isTexture)
+              renderer.initTexture(v as Texture);
+          });
+        });
+      });
+      const wide = shots(W / H);
+      const near = portrait ? portraitNear(W / H) : wide.near;
+      const far = portrait ? portraitFar(W / H) : wide.far;
+      for (const shot of [near, far]) {
+        camera.fov = shot.fov;
+        camera.updateProjectionMatrix();
+        camera.position.copy(shot.pos);
+        camera.lookAt(shot.look);
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, camera);
+        await new Promise((done) => requestAnimationFrame(done));
+        if (disposed) return;
+      }
+    }
 
     // ── loop ────────────────────────────────────────────────────────────
     const mouse = new Vector2();
@@ -1724,7 +1785,7 @@ export function RoomScene({
     let drY = 0;
     let cur = 0; // smoothed scroll progress: the camera glides, wheel steps never jerk
     let raf = 0;
-    const t0 = performance.now();
+    let t0 = performance.now();
     let last = t0;
     let lastKey = -1;
     let lastRender = 0;
@@ -1740,7 +1801,9 @@ export function RoomScene({
       raf = requestAnimationFrame(frame);
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
-      if (!visible) return;
+      if (!visible || !warmed) return;
+      // the screen starts typing when the visitor can see it
+      if (bootStore.covering()) t0 = now;
       const t = (now - t0) / 1000;
 
       // glide towards the scroll position (about a tenth of a second behind)

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { DraftBanner } from "@/components/DraftBanner";
-import { ScrollMarquee } from "@/components/motion/ScrollMarquee";
+import { Loader } from "@/components/loader/Loader";
 import { About } from "@/components/sections/About";
 import { AskLauncher } from "@/components/ask/AskLauncher";
 import { MatchSection } from "@/components/sections/MatchSection";
@@ -15,7 +15,6 @@ import { getContent } from "@/lib/data/content";
 import {
   featuredEducation,
   filterCategories,
-  marqueeItems,
   navLinks,
   visibleSections,
   whatIDoCategories,
@@ -30,15 +29,18 @@ import { site } from "@/lib/site";
  */
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <main id="main" className="bg-ink" style={{ overflowX: "clip" }}>
-          <Hero links={[]} tagline={site.defaultTagline} />
-        </main>
-      }
-    >
-      <Home />
-    </Suspense>
+    <>
+      <Loader />
+      <Suspense
+        fallback={
+          <main id="main" className="bg-ink" style={{ overflowX: "clip" }}>
+            <Hero links={[]} tagline={site.defaultTagline} />
+          </main>
+        }
+      >
+        <Home />
+      </Suspense>
+    </>
   );
 }
 
@@ -71,7 +73,6 @@ async function Home() {
         links={navLinks(show)}
         tagline={content.site.heroTagline ?? site.defaultTagline}
       />
-      {show.marquee && <ScrollMarquee items={marqueeItems(content)} />}
       {show.about && <About text={content.site.aboutText!} />}
       {show.whatIDo && (
         <WhatIDo

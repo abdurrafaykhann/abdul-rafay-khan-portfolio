@@ -1,18 +1,11 @@
 "use client";
 
-import { Flip } from "gsap/Flip";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HoloCard, type HoloFoil } from "@/components/work/HoloCard";
 import { STATUS_LABELS } from "@/lib/data/select";
-import { gsap } from "@/lib/gsap";
-import { useMotionEnabled } from "@/lib/motion/use-motion";
 import type { ProjectStatus } from "@/lib/data/types";
 import { ALL, workFilter } from "@/lib/work-filter";
-
-gsap.registerPlugin(Flip);
-
-export const PAGE_SIZE = 12;
 
 /** The slim, serialisable shape the grid needs for each project. */
 export type GridProject = {
@@ -34,9 +27,6 @@ export type GridProject = {
 };
 
 export type GridCategory = { slug: string; name: string };
-
-const useIsoLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const FOILS: HoloFoil[] = ["prism", "galaxy", "etched"];
 
@@ -101,8 +91,9 @@ function Card({
 }
 
 /**
- * All published projects: a category filter bar and a responsive grid that
- * re-flows with GSAP Flip when the filter changes. Shows 12, then "Load more".
+ * All published projects in one row that scrolls sideways, with a category
+ * filter above it and arrow buttons below. Swipe, trackpad, shift + wheel and
+ * the keyboard work too.
  */
 export function WorkGrid({
   projects,
@@ -111,59 +102,51 @@ export function WorkGrid({
   projects: GridProject[];
   categories: GridCategory[];
 }) {
-  const gridRef = useRef<HTMLUListElement>(null);
-  const flipState = useRef<Flip.FlipState | null>(null);
-  const motion = useMotionEnabled();
+  const rowRef = useRef<HTMLUListElement>(null);
   const [filter, setFilter] = useState(() => workFilter.get());
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  // which ends of the row have been reached (the arrows switch off there)
+  const [edge, setEdge] = useState({ start: true, end: true });
 
   // a filter that no longer exists (e.g. category removed) falls back to All
   const active =
     filter === ALL || categories.some((c) => c.slug === filter) ? filter : ALL;
 
-  const matching = projects.filter(
-    (p) => active === ALL || p.categorySlugs.includes(active),
+  const shown = new Set(
+    projects
+      .filter((p) => active === ALL || p.categorySlugs.includes(active))
+      .map((p) => p.id),
   );
-  const shown = new Set(matching.slice(0, limit).map((p) => p.id));
-
-  const capture = () => {
-    if (!motion || !gridRef.current) return;
-    flipState.current = Flip.getState(
-      gridRef.current.querySelectorAll("[data-project-card]"),
-    );
-  };
 
   // filter changes can also come from the "What I do" list
-  useEffect(
-    () =>
-      workFilter.subscribe(() => {
-        capture();
-        setFilter(workFilter.get());
-        setLimit(PAGE_SIZE);
-      }),
-    // capture reads refs / current motion only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [motion],
-  );
+  useEffect(() => workFilter.subscribe(() => setFilter(workFilter.get())), []);
 
-  useIsoLayoutEffect(() => {
-    const state = flipState.current;
-    flipState.current = null;
-    if (!state || !motion) return;
-    Flip.from(state, {
-      duration: 0.5,
-      ease: "power2.inOut",
-      absolute: true,
-      onEnter: (els) =>
-        gsap.fromTo(
-          els,
-          { opacity: 0, scale: 0.92 },
-          { opacity: 1, scale: 1, duration: 0.4 },
-        ),
-      onLeave: (els) =>
-        gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.3 }),
+  const measure = () => {
+    const el = rowRef.current;
+    if (!el) return;
+    const start = el.scrollLeft <= 2;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    setEdge((e) => (e.start === start && e.end === end ? e : { start, end }));
+  };
+
+  // a new filter starts from the first card
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [active, projects.length]);
+
+  const move = (direction: 1 | -1) => {
+    const el = rowRef.current;
+    el?.scrollBy({
+      left: direction * Math.max(280, el.clientWidth * 0.8),
+      behavior: document.documentElement.classList.contains("motion")
+        ? "smooth"
+        : "auto",
     });
-  }, [active, limit, motion]);
+  };
 
   const pill = (selected: boolean) =>
     `rounded-full border-2 px-5 py-2 text-xs font-medium tracking-widest uppercase transition-colors duration-200 sm:text-sm ${
@@ -171,6 +154,8 @@ export function WorkGrid({
         ? "border-[#D7E2EA] bg-[#D7E2EA] text-[#0C0C0C]"
         : "border-[#D7E2EA]/40 text-[#D7E2EA] hover:border-[#D7E2EA]"
     }`;
+  const arrow =
+    "text-mist grid size-12 place-items-center rounded-full border-2 border-[#D7E2EA]/40 text-xl transition-colors hover:border-[#D7E2EA] disabled:pointer-events-none disabled:opacity-25";
 
   return (
     <div>
@@ -178,7 +163,7 @@ export function WorkGrid({
         <div
           role="group"
           aria-label="Filter projects by category"
-          className="mb-10 flex flex-wrap justify-center gap-2 sm:mb-14 sm:gap-3"
+          className="mb-6 flex flex-wrap justify-center gap-2 sm:mb-8 sm:gap-3"
         >
           {[{ slug: ALL, name: "All" }, ...categories].map((c) => (
             <button
@@ -194,33 +179,46 @@ export function WorkGrid({
         </div>
       )}
 
+      {/* padding above and below leaves room for the cards' tilt and shadow */}
       <ul
-        ref={gridRef}
-        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        ref={rowRef}
+        data-project-row
+        tabIndex={0}
+        aria-label="Projects, scroll sideways for more"
+        onScroll={measure}
+        className="-mx-5 flex snap-x snap-mandatory scroll-px-5 [scrollbar-width:none] gap-5 overflow-x-auto overscroll-x-contain px-5 pt-8 pb-4 sm:-mx-8 sm:scroll-px-8 sm:px-8 md:-mx-10 md:scroll-px-10 md:px-10 [&::-webkit-scrollbar]:hidden"
       >
         {projects.map((project, i) => (
           <li
             key={project.id}
             data-project-card={project.id}
-            data-flip-id={project.id}
             hidden={!shown.has(project.id)}
+            className="shrink-0 snap-start"
           >
             <Card project={project} index={i} total={projects.length} />
           </li>
         ))}
       </ul>
 
-      {matching.length > limit && (
-        <div className="mt-10 flex justify-center sm:mt-14">
+      {!(edge.start && edge.end) && (
+        <div className="mt-4 flex justify-center gap-4">
           <button
             type="button"
-            onClick={() => {
-              capture();
-              setLimit((n) => n + PAGE_SIZE);
-            }}
-            className={pill(false)}
+            aria-label="Previous projects"
+            disabled={edge.start}
+            onClick={() => move(-1)}
+            className={arrow}
           >
-            Load more
+            <span aria-hidden>&larr;</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Next projects"
+            disabled={edge.end}
+            onClick={() => move(1)}
+            className={arrow}
+          >
+            <span aria-hidden>&rarr;</span>
           </button>
         </div>
       )}
