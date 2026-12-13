@@ -1772,8 +1772,8 @@ export function RoomScene({
     });
     ro.observe(el);
     let visible = true;
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
       if (visible) dirty = 3;
     });
     io.observe(el);
