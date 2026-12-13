@@ -1,0 +1,3 @@
+# Cloudflare only: build files have a hash in their name, so cache them for good.
+/_next/static/*
+  Cache-Control: public,max-age=31536000,immutable

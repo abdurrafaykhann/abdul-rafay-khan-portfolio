@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return json({ error: "Invalid request." }, 400);
 
   const visitor = visitorHash(
-    clientIp(request.headers.get("x-forwarded-for")),
+    clientIp(request.headers),
     request.headers.get("user-agent"),
   );
   const [mine, overall] = await Promise.all([

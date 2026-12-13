@@ -30,7 +30,16 @@ export function visitorHash(
     .slice(0, 32);
 }
 
-/** First address of x-forwarded-for (set by Vercel). */
-export function clientIp(forwardedFor: string | null): string | null {
-  return forwardedFor?.split(",")[0]?.trim() || null;
+/**
+ * The visitor's address, from the header the host itself sets. On Cloudflare
+ * that is cf-connecting-ip (x-forwarded-for keeps whatever the visitor sent, so
+ * it could be faked to get round the rate limits); on Vercel it is the first
+ * address of x-forwarded-for.
+ */
+export function clientIp(headers: Pick<Headers, "get">): string | null {
+  const value =
+    process.env.DEPLOY_TARGET === "cloudflare"
+      ? headers.get("cf-connecting-ip")
+      : headers.get("x-forwarded-for")?.split(",")[0];
+  return value?.trim() || null;
 }

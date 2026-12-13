@@ -1,0 +1,44 @@
+// Cloudflare Workers hosting (through the OpenNext adapter). Vercel ignores
+// this file. Secrets are NOT here: they are entered in the Cloudflare dashboard.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "abdul-rafay-portfolio",
+  "main": "cloudflare-worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // near the database (Supabase, Mumbai)
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  // keep variables that were added in the dashboard
+  "keep_vars": true,
+  "vars": {
+    // tells the app which header carries the visitor's real address
+    "DEPLOY_TARGET": "cloudflare"
+  },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "abdul-rafay-portfolio" }
+  ],
+  // prerendered and cached pages
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "abdul-rafay-portfolio-cache"
+    }
+  ],
+  // hourly refresh of cached pages, and "refresh now" when Admin saves
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"]
+    }
+  ],
+  // the daily database ping that Vercel's cron does (see cloudflare-worker.js)
+  "triggers": { "crons": ["0 5 * * *"] }
+}

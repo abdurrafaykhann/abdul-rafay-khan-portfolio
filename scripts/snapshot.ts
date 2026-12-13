@@ -12,7 +12,12 @@ import { fetchContent } from "../lib/data/fetch-content";
 const OUT = path.join(process.cwd(), "lib", "data", "content-snapshot.json");
 
 async function main() {
-  if (!process.env.VERCEL && process.env.SNAPSHOT !== "1") {
+  // Vercel, Cloudflare's builds (WORKERS_CI) or on request
+  if (
+    !process.env.VERCEL &&
+    !process.env.WORKERS_CI &&
+    process.env.SNAPSHOT !== "1"
+  ) {
     console.log(
       "[snapshot] skipped (not a Vercel build; set SNAPSHOT=1 to force)",
     );

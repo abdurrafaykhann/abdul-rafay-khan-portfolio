@@ -30,6 +30,11 @@ next-env.d.ts
 *.tsbuildinfo
 .vercel
 
+# Cloudflare build output and local secrets
+.open-next/
+.wrangler/
+.dev.vars*
+
 # ── Testing ────────────────────────────────────────────
 coverage/
 test-results/

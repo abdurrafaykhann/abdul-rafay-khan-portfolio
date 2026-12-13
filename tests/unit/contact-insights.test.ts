@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ContactSchema, clientIp, visitorHash } from "@/lib/contact";
 import { summarizeEvents, type EventRow } from "@/lib/admin/insights";
 
@@ -36,8 +36,22 @@ describe("visitorHash", () => {
   });
 
   it("takes the first forwarded address", () => {
-    expect(clientIp("9.9.9.9, 10.0.0.1")).toBe("9.9.9.9");
-    expect(clientIp(null)).toBeNull();
+    expect(
+      clientIp(new Headers({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" })),
+    ).toBe("9.9.9.9");
+    expect(clientIp(new Headers())).toBeNull();
+    // on Cloudflare only its own header counts
+    vi.stubEnv("DEPLOY_TARGET", "cloudflare");
+    expect(
+      clientIp(
+        new Headers({
+          "x-forwarded-for": "1.1.1.1",
+          "cf-connecting-ip": "9.9.9.9",
+        }),
+      ),
+    ).toBe("9.9.9.9");
+    expect(clientIp(new Headers({ "x-forwarded-for": "1.1.1.1" }))).toBeNull();
+    vi.unstubAllEnvs();
   });
 });
 

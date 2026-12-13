@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   if (!checked.ok) return json({ error: checked.error }, 400);
 
   const visitor = visitorHash(
-    clientIp(request.headers.get("x-forwarded-for")),
+    clientIp(request.headers),
     request.headers.get("user-agent"),
   );
   const [mine, overall] = await Promise.all([

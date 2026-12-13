@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     );
   }
   const visitor = visitorHash(
-    clientIp(request.headers.get("x-forwarded-for")),
+    clientIp(request.headers),
     request.headers.get("user-agent"),
   );
   const { data, error } = await client.rpc("submit_message", {

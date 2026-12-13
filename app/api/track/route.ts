@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   // a flood of fake events: 120 per 10 minutes per visitor (when the limiter is available)
   if (serviceSupabase()) {
     const visitor = visitorHash(
-      clientIp(request.headers.get("x-forwarded-for")),
+      clientIp(request.headers),
       request.headers.get("user-agent"),
     );
     if (!(await allow("track", visitor, 120, 600))) {
