@@ -13,7 +13,10 @@
   "keep_vars": true,
   "vars": {
     // tells the app which header carries the visitor's real address
-    "DEPLOY_TARGET": "cloudflare"
+    "DEPLOY_TARGET": "cloudflare",
+    // the AI keys are set as secrets: show the chat and matcher (the build also
+    // needs ASK_ENABLED=1 among its variables)
+    "ASK_ENABLED": "1"
   },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [
