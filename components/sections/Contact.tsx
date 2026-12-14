@@ -1,3 +1,4 @@
+import { downloadUrl } from "@/lib/resume";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { ContactForm } from "@/components/sections/ContactForm";
 import { CurrentYear } from "@/components/sections/CurrentYear";
@@ -66,14 +67,19 @@ export function Contact({ settings }: { settings: SiteSettings }) {
               </a>
             )}
             {settings.resumeUrl && (
-              <a
-                href={settings.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={link}
-              >
-                Resume (PDF)
-              </a>
+              <>
+                <a
+                  href={settings.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={link}
+                >
+                  View CV
+                </a>
+                <a href={downloadUrl(settings.resumeUrl)} className={link}>
+                  Download CV
+                </a>
+              </>
             )}
           </div>
         </FadeIn>
