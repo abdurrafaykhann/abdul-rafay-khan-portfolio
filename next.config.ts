@@ -62,7 +62,26 @@ const baseHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+/**
+ * The site has moved to Cloudflare: the Vercel copy forwards every visitor to
+ * the same page there, permanently, so old links and search results keep
+ * working. Not the daily database ping, which stays as a backup of
+ * Cloudflare's. Only on the live Vercel deployment (never in development,
+ * previews or other hosts).
+ */
+const MOVED_TO = "https://abdul-rafay-khan-portfolio.khann-rafay04.workers.dev";
+
 const nextConfig: NextConfig = {
+  async redirects() {
+    if (process.env.VERCEL_ENV !== "production") return [];
+    return [
+      {
+        source: "/:path((?!api/keepalive).*)",
+        destination: `${MOVED_TO}/:path`,
+        permanent: true,
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // "*.dev.tsx" pages (the local playground at /dev) exist only in development.
