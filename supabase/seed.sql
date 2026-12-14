@@ -44,7 +44,7 @@ values
    to_jsonb('AI Engineer specializing in Machine Learning, Deep Learning, Computer Vision & full-stack developer'::text)),
   -- No employer names, on purpose.
   ('about_text',
-   to_jsonb('I''m a Computer Science graduate (CGPA 3.9) and a full-stack developer and AI engineer. I build AI agents, n8n automations, full-stack web apps and interactive 3D websites. I''ve built business management software and worked on a banking risk-management system, and today I build for clients as a freelancer. My approach is business-first: understand the problem, choose the right technology, and ship something that is easy to maintain.'::text)),
+   to_jsonb('I''m a Computer Science graduate and a full-stack developer and AI engineer. I build AI agents, n8n automations, full-stack web apps and interactive 3D websites. I''ve built business management software and worked on a banking risk-management system, and today I build for clients as a freelancer. My approach is business-first: understand the problem, choose the right technology, and ship something that is easy to maintain.'::text)),
   ('skills', '[
     {"group": "AI & Automation", "items": ["Agentic AI", "LangChain", "AI agents", "n8n workflow automation", "AI integrations"]},
     {"group": "Machine Learning & Data Science", "items": ["Data Science", "Machine Learning", "Deep Learning", "Computer Vision", "Model Training", "Data Preprocessing & Augmentation"]},
@@ -65,7 +65,7 @@ insert into public.education
 select v.qualification, v.institution, v.start_label, v.end_label, v.grade, v.sort,
        v.photo_url, v.photo_alt, v.certificate_url, v.certificate_alt
 from (values
-  ('BSc Computer Science', 'University of Hertfordshire', 'Feb 2023', 'Jan 2026', 'CGPA 3.9', 1,
+  ('BSc Computer Science', 'University of Hertfordshire', 'Feb 2023', 'Jan 2026', '', 1,
    '/education/graduation.webp',
    'Abdul Rafay Khan in his University of Hertfordshire graduation gown',
    '/education/degree.webp',

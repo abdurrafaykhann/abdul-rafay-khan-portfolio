@@ -97,7 +97,7 @@ function EntryForm({
           {(id) => (
             <TextInput
               id={id}
-              placeholder="e.g. CGPA 3.9"
+              placeholder="e.g. Grade A"
               value={d.grade}
               onChange={(e) => set("grade", e.target.value)}
             />
