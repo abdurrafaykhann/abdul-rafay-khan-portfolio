@@ -27,7 +27,11 @@ export const metadata: Metadata = {
   // proves ownership to Google Search Console and Bing Webmaster Tools
   // (must stay, or they un-verify)
   verification: {
-    google: "zuJGaVnxFVrIihvBVdajQ8scLWOKeRyjfzUy6gmTAIc",
+    // one token per property: the Cloudflare address, then the old Vercel one
+    google: [
+      "KYXiLmuSZhcAuCKkmrPQG79Cr6JBT3che1Xjh1d7h3I",
+      "zuJGaVnxFVrIihvBVdajQ8scLWOKeRyjfzUy6gmTAIc",
+    ],
     other: { "msvalidate.01": "67C074A053505F8332C237F02C43948B" },
   },
 };
