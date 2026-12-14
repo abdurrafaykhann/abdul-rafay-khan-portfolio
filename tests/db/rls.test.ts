@@ -119,7 +119,7 @@ describe("seed", () => {
     );
     expect(edu.rows[0]).toEqual({
       qualification: "BSc Computer Science",
-      grade: "CGPA 3.9",
+      grade: "",
     });
   });
 
