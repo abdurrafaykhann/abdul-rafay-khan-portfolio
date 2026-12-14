@@ -72,7 +72,7 @@ from (values
    'University of Hertfordshire degree certificate: Bachelor of Science with First Class Honours in Computer Science'),
   ('Intermediate (Pre-Engineering)', 'DA Degree College', 'Feb 2020', 'Feb 2023', 'Grade A', 2,
    null, '', null, ''),
-  ('O Levels', 'Beaconhouse', 'Mar 2006', 'Jun 2019', 'Grade A', 3,
+  ('Matriculation', 'Beaconhouse', 'Mar 2006', 'Jun 2019', 'Grade A', 3,
    null, '', null, '')
 ) as v (qualification, institution, start_label, end_label, grade, sort,
         photo_url, photo_alt, certificate_url, certificate_alt)
