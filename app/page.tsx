@@ -72,6 +72,7 @@ async function Home() {
       <Hero
         links={navLinks(show)}
         tagline={content.site.heroTagline ?? site.defaultTagline}
+        resumeUrl={content.site.resumeUrl}
       />
       {show.about && <About text={content.site.aboutText!} />}
       {show.whatIDo && (

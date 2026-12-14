@@ -3,11 +3,14 @@ import { RoomHero } from "@/components/hero/RoomHero";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { Navbar, type NavLink } from "@/components/sections/Navbar";
 import { ContactButton } from "@/components/ui/ContactButton";
+import { downloadUrl } from "@/lib/resume";
 import { site } from "@/lib/site";
 
 type HeroProps = {
   links: NavLink[];
   tagline: string;
+  /** The uploaded CV; no button without one. */
+  resumeUrl?: string | null;
 };
 
 /**
@@ -15,7 +18,7 @@ type HeroProps = {
  * tagline, a neon sign and a framed photo. The real heading and tagline stay
  * in the page as text for search engines and screen readers.
  */
-export function Hero({ links, tagline }: HeroProps) {
+export function Hero({ links, tagline, resumeUrl }: HeroProps) {
   return (
     <HeroTrack>
       <section
@@ -45,8 +48,21 @@ export function Hero({ links, tagline }: HeroProps) {
         <p className="sr-only">{tagline}</p>
 
         <div className="relative z-20 mt-auto flex items-end justify-start px-6 pb-7 sm:pb-8 md:px-10 md:pb-10">
-          <FadeIn css delay={0.5} y={20}>
+          <FadeIn
+            css
+            delay={0.5}
+            y={20}
+            className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
+          >
             <ContactButton />
+            {resumeUrl && (
+              <a
+                href={downloadUrl(resumeUrl)}
+                className="text-mist border-mist inline-block rounded-full border-2 bg-black/60 px-6 py-3 text-xs font-medium tracking-widest whitespace-nowrap uppercase transition-colors duration-200 hover:bg-black/80 sm:px-8 sm:py-3.5 sm:text-sm md:px-10 md:py-4 md:text-base"
+              >
+                Download CV
+              </a>
+            )}
           </FadeIn>
         </div>
 

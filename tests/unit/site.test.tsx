@@ -41,6 +41,22 @@ describe("Hero", () => {
     );
   });
 
+  it("offers the CV as a download at the top, only once one is uploaded", () => {
+    const { rerender } = render(<Hero links={links} tagline="t" />);
+    expect(screen.queryByRole("link", { name: "Download CV" })).toBeNull();
+
+    rerender(
+      <Hero
+        links={links}
+        tagline="t"
+        resumeUrl="https://x.supabase.co/storage/v1/object/public/media/cv.pdf"
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Download CV" }).getAttribute("href"),
+    ).toContain("download=Abdul_Rafay_Khan_CV.pdf");
+  });
+
   it("shows the still picture of the room first (no 3D until idle)", () => {
     const { container } = render(<Hero links={links} tagline="t" />);
     const room = container.querySelector("[data-hero-room]");
