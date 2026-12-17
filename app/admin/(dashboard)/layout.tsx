@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireAdmin } from "@/lib/admin/auth";
 import { unreadMessageCount } from "@/lib/admin/data";
+import { publishingUnavailable, rebuildsOnSave } from "@/lib/admin/publish";
 import { signOut } from "./sign-out";
 
 export const metadata: Metadata = {
@@ -89,6 +90,16 @@ export default async function AdminLayout({
           </div>
         </div>
       </header>
+      {rebuildsOnSave() && (
+        <p
+          role="status"
+          className="mx-auto max-w-6xl px-5 pt-4 text-sm opacity-70"
+        >
+          {publishingUnavailable()
+            ? "Publishing is not set up yet: changes are saved, but will not show on the site until the DEPLOY_HOOK_URL secret is added in Cloudflare."
+            : "Saved changes appear on the public site in about 5 minutes."}
+        </p>
+      )}
       <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
     </div>
   );

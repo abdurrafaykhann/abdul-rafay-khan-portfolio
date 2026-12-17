@@ -8,7 +8,7 @@ import { loadContent, type LoadedContent } from "./load";
 import type { SiteContent } from "./types";
 
 /** Cache tag for all public content. The admin calls
- *  updateTag(CONTENT_TAG) after every save. */
+ *  publishes after every save (lib/admin/publish.ts). */
 export const CONTENT_TAG = "content";
 
 const snapshot = (snapshotFile as { content: SiteContent | null }).content;
@@ -47,13 +47,10 @@ export async function getContent(): Promise<LoadedContent> {
       console.error("[content] database unavailable, using fallback:", error),
   });
 
-  // Fresh data: re-checked hourly (and on demand when the admin saves).
-  // Fallback data: retried every minute until the database is back.
-  cacheLife(
-    result.source === "db"
-      ? { stale: 300, revalidate: 3600, expire: 60 * 60 * 24 * 30 }
-      : { stale: 30, revalidate: 60, expire: 3600 },
-  );
+  // Never re-checked on a timer: a page must not be rebuilt by the running
+  // Cloudflare site (see lib/admin/publish.ts). Saving in the admin publishes.
+  const year = 60 * 60 * 24 * 365;
+  cacheLife({ stale: 300, revalidate: year, expire: year * 10 });
   return result;
 }
 

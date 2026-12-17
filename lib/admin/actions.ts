@@ -11,6 +11,7 @@ import {
   type Removal,
 } from "@/lib/n8n/sanitize";
 import { assertAdmin, NotAdminError } from "./auth";
+import { rebuildsOnSave, startRebuild } from "./publish";
 import { friendlyDbError } from "./errors";
 import { checkSvg } from "./svg";
 import {
@@ -62,13 +63,16 @@ async function run<T>(
     const { supabase } = await assertAdmin();
     const data = await fn(supabase);
     if (refresh) {
-      updateTag(CONTENT_TAG);
+      const rebuild = rebuildsOnSave();
+      if (!rebuild) updateTag(CONTENT_TAG);
       // keep the AI knowledge base in step with what is published; runs after
       // the response, is cheap when nothing changed, and never throws
       after(async () => {
+        // first, so a slow re-index cannot use up the time allowed here
+        if (rebuild) await startRebuild();
         const outcome = await reindex();
         // new galaxy positions: refresh the public pages
-        if (outcome.ok && outcome.galaxyChanged > 0) {
+        if (!rebuild && outcome.ok && outcome.galaxyChanged > 0) {
           revalidateTag(CONTENT_TAG, "max");
         }
       });
@@ -521,7 +525,10 @@ export async function reindexEverything(
   return run(async () => {
     const outcome = await reindex({ force });
     if (!outcome.ok) throw new UserError(outcome.message);
-    if (outcome.galaxyChanged > 0) updateTag(CONTENT_TAG);
+    if (outcome.galaxyChanged > 0) {
+      if (rebuildsOnSave()) await startRebuild();
+      else updateTag(CONTENT_TAG);
+    }
     return outcome.result;
   }, false);
 }

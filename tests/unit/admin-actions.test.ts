@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Server Actions: every one verifies the admin first. Supabase and the
@@ -35,7 +35,7 @@ vi.mock("@/lib/admin/auth", () => {
 });
 
 const actions = await import("@/lib/admin/actions");
-const { updateTag } = await import("next/cache");
+const { updateTag, revalidateTag } = await import("next/cache");
 
 const valid = { slug: "demo", title: "Demo", status: "live" as const };
 
@@ -69,6 +69,47 @@ describe("admin actions reject anyone who is not the admin", () => {
     expect(rpc).not.toHaveBeenCalled();
     expect(supabase.from).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("publishing on Cloudflare", () => {
+  const hook = "https://hooks.example.test/build";
+  const fetchMock = vi.fn(async () => new Response("{}"));
+
+  beforeEach(() => {
+    vi.stubEnv("DEPLOY_TARGET", "cloudflare");
+    vi.stubEnv("DEPLOY_HOOK_URL", hook);
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("starts a build and never refreshes pages in the running site", async () => {
+    const res = await actions.saveProject(valid);
+    expect(res.ok).toBe(true);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      hook,
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(updateTag).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("still saves when the build cannot be started", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await actions.saveProject(valid)).ok).toBe(true);
+    await vi.waitFor(() => expect(quiet).toHaveBeenCalled());
+    quiet.mockRestore();
+  });
+
+  it("starts no build for someone who is not the admin", async () => {
+    signedIn = false;
+    await actions.saveProject(valid);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
