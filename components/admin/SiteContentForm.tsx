@@ -47,7 +47,10 @@ export function SiteContentForm({ initial }: { initial: SiteSettingsInput }) {
       setErrors({});
       const res = await saveSiteSettings(form);
       if (res.ok) {
-        setNotice({ tone: "success", text: "Saved. The site is updated." });
+        setNotice({
+          tone: "success",
+          text: "Saved. The public site updates in about 5 minutes.",
+        });
       } else {
         setErrors(res.fieldErrors ?? {});
         setNotice({ tone: "error", text: res.error });

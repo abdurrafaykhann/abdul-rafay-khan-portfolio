@@ -97,7 +97,7 @@ export function ProjectsList({
       () => setProjectFlag(p.id, flag, value),
       flag === "published"
         ? value
-          ? `Published “${p.title}”. It's live now.`
+          ? `Published “${p.title}”. It will be live in about 5 minutes.`
           : `“${p.title}” is now a draft.`
         : value
           ? `“${p.title}” is now a key project.`
