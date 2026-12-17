@@ -11,6 +11,9 @@ export async function renderDiagram(
 ): Promise<{ ok: true; svg: string } | { ok: false; error: string }> {
   const code = source.trim();
   if (!code) return { ok: true, svg: "" };
+  // Only ever called in the browser. The check also keeps Mermaid (several MB)
+  // out of the server code, which Cloudflare has to load at every start.
+  if (typeof window === "undefined") return { ok: true, svg: "" };
   try {
     const mermaid = (await import("mermaid")).default;
     mermaid.initialize({
